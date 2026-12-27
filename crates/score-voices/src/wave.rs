@@ -7,8 +7,11 @@ use std::f32::consts::TAU;
 /// How many values one wave has.
 const VALUES: u16 = 256;
 const RATE: f32 = 48_000.0;
-/// Seconds into a note at which it is taken. Most notes have begun by then, and those that fade are not gone yet.
-const AT: f32 = 0.25;
+/// How many looks at a note there are, each of two waves. The last is the one to draw, a quarter of a second after the
+/// note began: most have begun by then, and those that fade are not gone yet.
+const LOOKS: u16 = 24;
+/// Samples before the first look.
+const BEFORE: u16 = 224;
 /// Softer than this is silence.
 const SILENCE: f32 = 1e-6;
 
@@ -27,14 +30,18 @@ fn rise(sound: &[f32]) -> usize {
     (f32::from(VALUES) * (-along).rem_euclid(1.0)) as usize
 }
 
+fn peak(sound: &[f32]) -> f32 {
+    sound.iter().fold(0.0, |most, x| most.max(x.abs()))
+}
+
 impl Instrument {
     /// One wave of a held note, to draw: 256 values from -1 to 1, beginning where its lowest tone rises. The same settings
     /// and knobs always give the same wave.
     ///
     /// It is that of a note near the F sharp below middle C, a quarter of a second after it began, with both sides as one
-    /// and made as loud as fits. `knobs.pitch` does nothing. An instrument that changes all the time, such as `supersaw`
-    /// or `wind`, has no wave that repeats, so its end does not meet its beginning. One that also sounds an octave lower,
-    /// such as `hammond`, shows half of its wave.
+    /// and made as loud as fits. One that is over by then is taken where it was loudest. `knobs.pitch` does nothing. An
+    /// instrument that changes all the time, such as `supersaw` or `wind`, has no wave that repeats, so its end does not
+    /// meet its beginning. One that also sounds an octave lower, such as `hammond`, shows half of its wave.
     ///
     /// A drum and a sound file have none. What makes no sound is a line of zeros.
     ///
@@ -67,14 +74,26 @@ impl Instrument {
             let [left, right] = note.step();
             f32::midpoint(left, right)
         };
-        (0..crate::convert::whole(f64::from(AT * RATE))).for_each(|_| {
+        (0..BEFORE).for_each(|_| {
             next();
         });
-        let sound: [f32; 2 * VALUES as usize] = std::array::from_fn(|_| next());
+        let mut look = || -> [f32; 2 * VALUES as usize] { std::array::from_fn(|_| next()) };
+        let silence = [0.0; 2 * VALUES as usize];
+        let (loudest, last) = (0..LOOKS).fold((silence, silence), |(loudest, _), _| {
+            let now = look();
+            let is_louder = peak(&now) > peak(&loudest);
+            (if is_louder { now } else { loudest }, now)
+        });
+        let is_over = last
+            .iter()
+            .rev()
+            .take(VALUES.into())
+            .all(|x| x.abs() < SILENCE);
+        let sound = if is_over { loudest } else { last };
         let start = rise(&sound);
         let wave: [f32; VALUES as usize] =
             std::array::from_fn(|n| sound.get(start + n).copied().unwrap_or(0.0));
-        let peak = wave.iter().fold(0.0_f32, |most, x| most.max(x.abs()));
+        let peak = peak(&wave);
         Some(if peak > SILENCE {
             wave.map(|x| x / peak)
         } else {

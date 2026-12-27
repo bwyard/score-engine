@@ -136,6 +136,21 @@ fn settings_and_knobs_change_it_and_the_pitch_does_not() {
     );
 }
 
+/// It is over long before the moment that is drawn. While it is drawn it fades, so it only has the shape of one that is held.
+#[test]
+fn a_short_note_has_one_too() {
+    let usual = [("wave", "sine".into())];
+    let short = [
+        ("envelope.attack", 0.0.into()),
+        ("envelope.decay", 0.05.into()),
+        ("envelope.sustain", 0.0.into()),
+    ];
+    let [short, held] = [&[&usual[..], &short].concat()[..], &usual].map(|all| wave("synth", all));
+    let sum = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f32>();
+    let alike = sum(&short, &held) / (sum(&short, &short) * sum(&held, &held)).sqrt();
+    assert!(alike > 0.98, "{alike}");
+}
+
 #[test]
 fn what_makes_no_sound_is_a_line() {
     let synth = Instrument::named("synth", &[]).unwrap();

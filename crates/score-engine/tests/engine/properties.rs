@@ -2,179 +2,31 @@
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
-use score_engine::{Bar, Engine, Sound, Sounds, prepare};
-use serde_json::{Map, Value, json};
+use score_engine::{Bar, Engine, Sound, Sounds, effect_settings, prepare};
+use score_voices::{Accepts, Instrument, Listed};
+use serde_json::{Value, json};
 use std::sync::LazyLock;
 
 const RATE: u32 = 8_000;
 const FRAMES: usize = 4_000;
 
-const INSTRUMENTS: &[&str] = &[
-    "kick",
-    "kick909",
-    "snare",
-    "hihat",
-    "hihat808",
-    "hihatopen808",
-    "synth",
-    "bass-303",
-    "sax",
-    "theremin",
-    "sample",
-    "bus",
-    "kick808",
-    "kickHardcore",
-    "snare909",
-    "clap909",
-    "cowbell808",
-    "hihat909",
-    "hihatopen909",
-    "crash",
-    "ride",
-    "shaker",
-    "tambourine",
-    "tom",
-    "conga",
-    "rimshot",
-    "snare808",
-    "clap808",
-    "tom808",
-    "conga808",
-    "rimshot808",
-    "claves808",
-    "maracas808",
-    "cymbal808",
-    "arp",
-    "subsynth",
-    "wavetable",
-    "trumpet",
-    "pad",
-    "fmsynth",
-    "fm6",
-    "reese",
-    "bass808",
-    "donk",
-    "noise",
-    "hoover",
-    "synclead",
-    "piano",
-    "bowed",
-    "blown",
-    "stringmachine",
-    "rain",
-    "wind",
-    "swarm",
-    "folded",
-    "mallet",
-    "rhodes",
-    "guitar",
-    "clavinet",
-    "hammond",
-    "kazoo",
-];
-const EFFECTS: &[&str] = &[
-    "distortion",
-    "saturation",
-    "delay",
-    "filter",
-    "eq",
-    "compressor",
-    "limiter",
-    "gate",
-    "bitcrusher",
-    "stereo-widener",
-    "chorus",
-    "flanger",
-    "phaser",
-    "rotary",
-    "autopan",
-    "reverb",
-    "sparkle",
-];
-const SETTINGS: &[&str] = &[
-    "Q",
-    "bits",
-    "brightness",
-    "snappy",
-    "ceiling",
-    "damp",
-    "depth",
-    "drive",
-    "high",
-    "knee",
-    "low",
-    "makeup",
-    "mid",
-    "preDelay",
-    "ratio",
-    "size",
-    "stages",
-    "threshold",
-    "voices",
-    "width",
-    "accentAmount",
-    "amount",
-    "attack",
-    "clickDecay",
-    "clickLevel",
-    "cutoff",
-    "decay",
-    "endFreq",
-    "envDepth",
-    "feedback",
-    "fit",
-    "frequency",
-    "gain",
-    "glide",
-    "keyLock",
-    "loop",
-    "mix",
-    "mode",
-    "open",
-    "pitchDrop",
-    "pitchFall",
-    "rate",
-    "release",
-    "resonance",
-    "slideTime",
-    "startFreq",
-    "sustain",
-    "time",
-    "tone",
-    "type",
-    "vibratoDepth",
-    "vibratoRate",
-    "wave",
-    "modRatio",
-    "modIndex",
-    "unison",
-    "detune",
-    "toneDecay",
-    "noiseDecay",
-    "toneNoiseRatio",
-    "algorithm",
-    "touch",
-    "pitchFrom",
-    "fixed",
-    "level",
-    "sound",
-    "q",
-];
-const GROUPS: &[&str] = &[
-    "ampAdsr",
-    "envelope",
-    "filter",
-    "filterAdsr",
-    "synth",
-    "modAdsr",
-    "op1",
-    "op2",
-    "op6",
-];
-const WORDS: &[&str] = &[
-    "sine", "triangle", "square", "sawtooth", "lowpass", "bandpass", "highpass", "soft", "hard",
-    "foldback", "bell", "low", "mid", "high", "half", "",
-];
+type Settings = Vec<(String, Listed)>;
+
+/// Everything that plays, a bus and a name nobody has, each with its settings.
+static INSTRUMENTS: LazyLock<Vec<(&str, Settings)>> = LazyLock::new(|| {
+    let known = Instrument::names().iter().chain(&["sample"]);
+    known
+        .map(|name| (*name, Instrument::settings(name).expect("an instrument")))
+        .chain(["bus", "kazoo"].map(|name| (name, Vec::new())))
+        .collect()
+});
+static EFFECTS: LazyLock<Vec<(&str, Settings)>> = LazyLock::new(|| {
+    score_engine::EFFECTS
+        .iter()
+        .map(|name| (*name, effect_settings(name).expect("an effect")))
+        .chain([("sparkle", Vec::new())])
+        .collect()
+});
 
 /// As loud as a file can be, and different on every frame.
 static SOUNDS: LazyLock<Sounds> = LazyLock::new(|| {
@@ -193,44 +45,49 @@ fn number() -> impl Strategy<Value = f64> {
     ]
 }
 
-fn setting() -> impl Strategy<Value = Value> {
-    prop_oneof![
+/// What a setting can be, and at times something it cannot.
+fn setting(listed: &Listed) -> BoxedStrategy<Value> {
+    let any = prop_oneof![
         6 => number().prop_map(Value::from),
-        2 => select(WORDS).prop_map(Value::from),
+        1 => select(&["sine", "half", ""][..]).prop_map(Value::from),
         1 => any::<bool>().prop_map(Value::from),
         1 => Just(Value::Null),
-    ]
+    ];
+    match &listed.accepts {
+        Accepts::Words(words) => {
+            prop_oneof![3 => select(words.clone()).prop_map(Value::from), 1 => any].boxed()
+        }
+        _ => any.boxed(),
+    }
 }
 
-fn flat_settings() -> impl Strategy<Value = Map<String, Value>> {
-    vec((select(SETTINGS), setting()), 0..8).prop_map(|pairs| {
-        pairs
-            .into_iter()
-            .map(|(name, value)| (name.to_string(), value))
-            .collect()
-    })
-}
-
-fn settings() -> impl Strategy<Value = Value> {
-    (
-        flat_settings(),
-        vec((select(GROUPS), flat_settings()), 0..3),
-    )
-        .prop_map(|(flat, groups)| {
-            let groups = groups
-                .into_iter()
-                .map(|(name, inner)| (name.to_string(), Value::Object(inner)));
-            let mut all: Map<String, Value> = flat.into_iter().chain(groups).collect();
-            // The one group inside another: how a filter opens.
-            let opens = all.get("envelope").cloned();
-            if let (Some(Value::Object(filter)), Some(opens)) = (all.get_mut("filter"), opens) {
-                filter.insert("adsr".to_string(), opens);
-            }
-            Value::Object(all)
+/// Some of the settings of an instrument or an effect. One with a dot in its name goes into a group.
+fn settings(listed: &Settings) -> BoxedStrategy<Value> {
+    if listed.is_empty() {
+        return Just(json!({ "wobble": 1 })).boxed();
+    }
+    let one = select(listed.clone()).prop_flat_map(|(path, listed)| {
+        setting(&listed).prop_map(move |value| (path.clone(), value))
+    });
+    vec(one, 0..8)
+        .prop_map(|all| {
+            all.into_iter()
+                .fold(json!({}), |mut settings, (path, value)| {
+                    let place = path
+                        .split('.')
+                        .fold(&mut settings, |group, name| &mut group[name]);
+                    *place = value;
+                    settings
+                })
         })
+        .boxed()
 }
 
-fn note() -> impl Strategy<Value = Value> {
+fn named(all: &[(&'static str, Settings)]) -> impl Strategy<Value = (&'static str, Settings)> {
+    select(all.to_vec())
+}
+
+fn note(listed: &Settings) -> impl Strategy<Value = Value> + use<> {
     (
         number(),
         number().prop_filter("above 0", |hz| *hz > 0.0),
@@ -238,7 +95,7 @@ fn note() -> impl Strategy<Value = Value> {
         any::<bool>(),
         any::<bool>(),
         (number(), -1.0..=1.0, number()),
-        prop_oneof![2 => Just(json!({})), 1 => settings()],
+        prop_oneof![2 => Just(json!({})), 1 => settings(listed)],
     )
         .prop_map(|(beat, frequency, seconds, accent, slide, (level, pan, filter), params)| {
             json!({
@@ -264,7 +121,11 @@ fn movement() -> impl Strategy<Value = Value> {
     );
     let curve = vec(0.0..=1.0, 2..5).prop_map(|points| json!({ "points": points }));
     (
-        select(&["level", "pan", "pitch", "filter"][..]),
+        select(
+            &[
+                "level", "pan", "pitch", "filter", "resonance", "index", "detune", "drive",
+            ][..],
+        ),
         (-1e9..1e9, -1e9..1e9),
         prop_oneof![wave, curve],
     )
@@ -274,13 +135,19 @@ fn movement() -> impl Strategy<Value = Value> {
 }
 
 fn track() -> impl Strategy<Value = Value> {
-    let effect = (select(EFFECTS), settings())
-        .prop_map(|(effect, params)| json!({ "effect": effect, "params": params }));
+    let effect = named(&EFFECTS).prop_flat_map(|(effect, listed)| {
+        settings(&listed).prop_map(move |params| json!({ "effect": effect, "params": params }))
+    });
+    let played = named(&INSTRUMENTS).prop_flat_map(|(instrument, listed)| {
+        (
+            Just(instrument),
+            settings(&listed),
+            vec(note(&listed), 0..6),
+        )
+    });
     (
-        select(INSTRUMENTS),
-        settings(),
+        played,
         vec(effect, 0..3),
-        vec(note(), 0..6),
         (number(), -1.0..=1.0),
         (0.0..=1.0, 0.0..=1.0),
         (
@@ -290,7 +157,7 @@ fn track() -> impl Strategy<Value = Value> {
         ),
         (proptest::option::of(0_usize..5), vec((0_usize..5, 0.0..=1.0), 0..6)),
     )
-        .prop_map(|(instrument, params, effects, notes, (gain, pan), (from, to), (choke, duck, movement), (out, sends))| {
+        .prop_map(|((instrument, params, notes), effects, (gain, pan), (from, to), (choke, duck, movement), (out, sends))| {
             let mut track = json!({
                 "id": "", "instrument": instrument, "muted": false, "params": params, "effects": effects,
                 "notes": notes, "gain": gain, "pan": pan, "fade": { "from": from, "to": to }
