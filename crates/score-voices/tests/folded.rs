@@ -215,6 +215,14 @@ fn there_are_no_false_tones_however_high_it_is() {
     }
 }
 
+/// The seventh is at 14,000 Hz, and the ninth would still fit.
+#[test]
+fn a_high_note_is_folded_as_far_as_its_overtones_fit() {
+    let sound = held(&[("fold", 1.0), ("lean", 0.0), ("sweep", 0.0)], 2_000.0);
+    let seventh = overtones(&sound[..4_800], 2_000.0, 11)[6];
+    assert!(seventh > 0.3, "{seventh}");
+}
+
 #[test]
 fn it_is_about_as_loud_however_far_it_is_folded() {
     let level = |fold: f32, lean: f32| {
