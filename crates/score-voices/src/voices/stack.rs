@@ -17,9 +17,19 @@ const MOST: usize = 8;
 const CENTS: f32 = 1_200.0;
 /// Oscillators below the note are this much closer than those above, so that the pairs do not beat together.
 const UNEVEN: f32 = 0.977;
-/// Where each oscillator starts, in turns. With any number of them, the first six overtones are about as loud together
-/// as the sum of their power, so a short note never loses its low end. Found with a numerical search.
-const STARTS: [f32; MOST] = [0.0, 0.94, 0.63, 0.15, 0.91, 0.16, 0.62, 0.06];
+/// Where each oscillator starts, in turns, with two of them, with three, and so on. From the start and while they drift
+/// apart, they are as loud on the left as on the right, and together about as loud as the sum of their power, so a short
+/// note has no hole in it. Their lowest tone never comes near to cancelling out, or [`LOOSE`] would decide whether a note
+/// is deep. Found with a numerical search.
+const STARTS: [[f32; MOST]; MOST - 1] = [
+    [0.0, 0.94, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.763, 0.525, 0.0, 0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.98, 0.606, 0.587, 0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.356, 0.194, 0.055, 0.398, 0.0, 0.0, 0.0],
+    [0.0, 0.393, 0.4, 0.173, 0.183, 0.573, 0.0, 0.0],
+    [0.0, 0.366, 0.463, 0.255, 0.051, 0.15, 0.512, 0.0],
+    [0.0, 0.365, 0.536, 0.275, 0.379, 0.117, 0.29, 0.654],
+];
 /// How much that differs from note to note, in turns.
 const LOOSE: f32 = 0.03;
 
@@ -317,6 +327,11 @@ impl Stack {
         let share = approximate(u32::from(settings.count)).sqrt().recip();
         let mut seed = note.seed;
         let places = settings.places(1.0);
+        let starts = usize::from(settings.count)
+            .checked_sub(2)
+            .and_then(|row| STARTS.get(row))
+            .copied()
+            .unwrap_or_default();
         Self {
             settings,
             hz: note.frequency.unwrap_or(settings.hz),
@@ -328,7 +343,7 @@ impl Stack {
             },
             oscillators: std::array::from_fn(|n| {
                 let (ratio, side) = places.get(n).copied().unwrap_or_default();
-                let start = STARTS.get(n).copied().unwrap_or_default();
+                let start = starts.get(n).copied().unwrap_or_default();
                 let (draw, next) = prng_next(seed);
                 seed = next;
                 Oscillator {
@@ -477,11 +492,25 @@ impl Stack {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::convert::whole;
     use serde_json::{Value, json};
 
     fn read(name: &str, params: &Value) -> StackSettings {
         StackSettings::read(name, Params::new(params.as_object().expect("settings")))
             .expect("a recipe")
+    }
+
+    fn note(hz: f32, gate: u32) -> Note {
+        Note {
+            frequency: Some(hz),
+            bend: 1.0,
+            gate,
+            velocity: 1.0,
+            accent: false,
+            slide: false,
+            seed: 1,
+            time: 0.0,
+        }
     }
 
     #[test]
@@ -525,6 +554,86 @@ mod tests {
         }
     }
 
+    const RATE: f32 = 48_000.0;
+
+    fn play(settings: StackSettings, hz: f32, seconds: f32) -> Vec<Frame> {
+        let gate = whole(f64::from(seconds * RATE));
+        let mut playing = Some(Stack::start(settings, note(hz, gate)));
+        std::iter::from_fn(|| {
+            let (frame, next) = playing?.step(RATE, Motion::STILL);
+            playing = next;
+            Some(frame)
+        })
+        .take(usize::try_from(gate).expect("a short note"))
+        .collect()
+    }
+
+    fn power(sound: impl Iterator<Item = f32>) -> f32 {
+        sound.map(|sample| sample * sample).sum()
+    }
+
+    /// How much louder one is than the other, in decibels.
+    fn louder(one: f32, other: f32) -> f32 {
+        10.0 * (one / other).log10()
+    }
+
+    /// How much louder a note is on the left than on the right.
+    fn lean(settings: StackSettings, hz: f32, seconds: f32) -> f32 {
+        let sound = play(settings, hz, seconds);
+        louder(
+            power(sound.iter().map(|[left, _]| *left)),
+            power(sound.iter().map(|[_, right]| *right)),
+        )
+    }
+
+    /// Detuned saws beat, and that is their sound. But a note must not begin with a hole.
+    #[test]
+    fn a_note_begins_about_as_loud_as_one_saw_until_the_outermost_is_half_a_turn_ahead() {
+        let supersaw = read("supersaw", &json!({}));
+        for count in 3..=8 {
+            for hz in [110.0, 220.0, 440.0] {
+                let ahead = hz * ((supersaw.detune / CENTS).exp2() - 1.0);
+                let levels = |count| {
+                    play(StackSettings { count, ..supersaw }, hz, 0.5 / ahead)
+                        .as_chunks::<1_200>()
+                        .0
+                        .iter()
+                        .map(|part| power(part.iter().map(|[left, right]| left + right)))
+                        .collect::<Vec<_>>()
+                };
+                for (part, (many, one)) in levels(count).iter().zip(levels(1)).enumerate() {
+                    let louder = louder(*many, one);
+                    assert!(
+                        louder.abs() < 6.0,
+                        "{count} saws at {hz} Hz, part {part}: {louder} dB"
+                    );
+                }
+            }
+        }
+    }
+
+    /// A stab is over before its saws have drifted apart, so what they add up to at the start is all there is.
+    #[test]
+    fn a_short_note_is_as_loud_on_the_left_as_on_the_right() {
+        for name in ["supersaw", "stab"] {
+            for count in 2..=8 {
+                for hz in [110.0, 220.0, 440.0, 880.0] {
+                    for seconds in [0.05, 0.1, 0.3] {
+                        let settings = StackSettings {
+                            count,
+                            ..read(name, &json!({}))
+                        };
+                        let lean = lean(settings, hz, seconds);
+                        assert!(
+                            lean.abs() < 1.0,
+                            "{count} saws of {name} at {hz} Hz for {seconds} s: {lean} dB"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     fn a_setting_of_the_filter_leaves_the_others_alone() {
         let filter = |params: Value| {
@@ -538,19 +647,12 @@ mod tests {
 
     #[test]
     fn a_note_starts_where_it_falls_from() {
-        let note = Note {
-            frequency: Some(220.0),
-            bend: 1.0,
-            gate: 4_800,
-            velocity: 1.0,
-            accent: false,
-            slide: false,
-            seed: 1,
-            time: 0.0,
-        };
         for (semitones, times) in [(12.0, 2.0), (-12.0, 0.5), (0.0, 1.0)] {
             let settings = read("hoover", &json!({ "pitchFrom": semitones }));
-            assert_eq!(Stack::start(settings, note).pitch.now(), times);
+            assert_eq!(
+                Stack::start(settings, note(220.0, 4_800)).pitch.now(),
+                times
+            );
         }
     }
 

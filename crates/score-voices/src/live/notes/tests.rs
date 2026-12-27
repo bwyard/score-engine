@@ -160,7 +160,9 @@ fn stealing_never_clicks() {
                 }
                 // What one note does to the level while it is cut off, and what the waves do.
                 let [level, most_jump] = [loudest(&frames), jump(&frames)];
-                let wave = jump(&alone) / loudest(&alone);
+                // Its waves may be steeper for their level at the start, and some of these are over by then.
+                let steep = |sound: &[Frame]| jump(sound) / loudest(sound);
+                let wave = steep(&alone).max(steep(&alone[..1_000]));
                 assert!(
                     most_jump < level * (wave + 2.0 / 144.0) + 0.004,
                     "{most_jump} of {level} at {hz} Hz, {apart} apart, {most} at once"
