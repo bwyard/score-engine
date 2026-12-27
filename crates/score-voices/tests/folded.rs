@@ -63,6 +63,42 @@ fn peak(sound: &[Frame]) -> f32 {
         .fold(0.0, |most, x| most.max(x.abs()))
 }
 
+/// A knob that is turned gives the sound that the setting or the key gives.
+#[test]
+fn every_knob_does_what_its_setting_does() {
+    let of = |fold: f32, hz: f32, knobs: Knobs| {
+        let key = Key {
+            hz: Some(hz),
+            velocity: 1.0,
+            seed: 5,
+        };
+        let folded = set(&[("fold", fold)]);
+        hear(&mut LiveNote::start(&folded, key, knobs, RATE), 24_000)
+    };
+    let still = Knobs::default();
+    let pitch = Knobs {
+        pitch: 12.0,
+        ..still
+    };
+    let index = Knobs {
+        index: 4.0,
+        ..still
+    };
+    for (name, turned, wanted) in [
+        ("pitch", of(0.5, 110.0, pitch), of(0.5, 220.0, still)),
+        // The folds grow with the square of the setting.
+        ("index", of(0.3, 110.0, index), of(0.6, 110.0, still)),
+    ] {
+        let apart: Vec<Frame> = turned
+            .iter()
+            .zip(&wanted)
+            .map(|(a, b)| [a[0] - b[0], a[1] - b[1]])
+            .collect();
+        let far = loudness(&apart) / loudness(&wanted);
+        assert!(far < 0.02, "{name}: {far}");
+    }
+}
+
 /// The level at one pitch on the left. Over a second, or a part of one that whole waves fit in.
 fn at(sound: &[Frame], hz: f32) -> f32 {
     let step = f64::from(hz) / f64::from(RATE);
@@ -177,6 +213,14 @@ fn there_are_no_false_tones_however_high_it_is() {
         let others = 10.0 * ((all - own).abs() / all).log10();
         assert!(others < -45.0, "{hz}: {others} dB");
     }
+}
+
+/// The seventh is at 14,000 Hz, and the ninth would still fit.
+#[test]
+fn a_high_note_is_folded_as_far_as_its_overtones_fit() {
+    let sound = held(&[("fold", 1.0), ("lean", 0.0), ("sweep", 0.0)], 2_000.0);
+    let seventh = overtones(&sound[..4_800], 2_000.0, 11)[6];
+    assert!(seventh > 0.3, "{seventh}");
 }
 
 #[test]
