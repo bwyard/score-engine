@@ -250,12 +250,15 @@ impl StackSettings {
 
     /// How far apart oscillators are tuned with `times` the detune, and where they stand from -1 (left) to 1.
     fn places(&self, times: f32) -> [(f32, f32); MOST] {
-        let last = approximate(u32::from(self.count).max(2) - 1);
+        let last = u32::from(self.count).max(2) - 1;
         let mut number = 0_u32;
         [(); MOST].map(|()| {
-            let place = 2.0 * approximate(number) / last - 1.0;
-            // Neighbours in pitch stand on opposite sides.
-            let side = if number.is_multiple_of(2) { -1.0 } else { 1.0 };
+            let place = 2.0 * approximate(number) / approximate(last) - 1.0;
+            // Neighbours in pitch stand on opposite sides, and so do the two that are as far above and below the note.
+            // Then both sides are as loud, also when one is left over in the middle.
+            let pair = number.min(last.saturating_sub(number));
+            let is_left = pair.is_multiple_of(2) == (place < 0.0);
+            let side = if is_left { -1.0 } else { 1.0 };
             number += 1;
             let cents = times * self.detune * if place < 0.0 { place * UNEVEN } else { place };
             ((cents / CENTS).exp2(), side * self.spread * place.abs())
@@ -493,10 +496,33 @@ mod tests {
             .filter(|(ratio, _)| (ratio - 1.0).abs() < 1e-6)
             .collect();
         assert_eq!(middle, [&(1.0, 0.0)]);
-        let sides: f32 = places.iter().take(7).map(|(_, side)| side).sum();
-        assert!(sides.abs() < 1.7, "{sides}");
         assert!(places.iter().take(7).any(|(_, side)| *side < -0.5));
         assert!(places.iter().take(7).any(|(_, side)| *side > 0.5));
+    }
+
+    #[test]
+    fn as_much_stands_on_the_left_as_on_the_right_and_neighbours_on_opposite_sides() {
+        for count in 2..=8 {
+            let settings = StackSettings {
+                count,
+                ..read("supersaw", &json!({}))
+            };
+            let places = settings.places(1.0);
+            let sides: Vec<f32> = places
+                .iter()
+                .take(count.into())
+                .map(|(_, side)| *side)
+                .collect();
+            let sum: f32 = sides.iter().sum();
+            assert!(sum.abs() < 1e-6, "{count}: {sides:?}");
+            assert!(
+                sides
+                    .iter()
+                    .zip(sides.iter().skip(1))
+                    .all(|(a, b)| a * b <= 0.0),
+                "{count}: {sides:?}"
+            );
+        }
     }
 
     #[test]
