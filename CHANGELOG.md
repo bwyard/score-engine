@@ -5,6 +5,7 @@
 - `wind`: a rush or a whistle of air, in gusts.
 - `swarm`: eight saws that wander around the pitch.
 - `folded`: a sine that folds back on itself.
+- The rest of the TR-808: `snare808`, `clap808`, `tom808`, `conga808`, `rimshot808`, `claves808`, `maracas808` and `cymbal808`. The toms and congas have a `sound`: `low`, `mid` or `high`.
 
 ## 0.1.0 (2026-12-26)
 

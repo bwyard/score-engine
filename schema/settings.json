@@ -710,6 +710,20 @@
         "usual": 0.5
       }
     },
+    "clap808": {
+      "decay": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.7
+      },
+      "tone": {
+        "least": 100,
+        "most": 20000,
+        "unit": "Hz",
+        "usual": 1250
+      }
+    },
     "clap909": {
       "decay": {
         "least": 0,
@@ -722,6 +736,14 @@
         "most": 20000,
         "unit": "Hz",
         "usual": 1150
+      }
+    },
+    "claves808": {
+      "decay": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.036
       }
     },
     "clavinet": {
@@ -758,6 +780,34 @@
         "usual": 4
       }
     },
+    "conga808": {
+      "decay": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.27
+      },
+      "pitchFall": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.1
+      },
+      "pitchFrom": {
+        "least": -48,
+        "most": 48,
+        "unit": "semitones",
+        "usual": 0.05
+      },
+      "sound": {
+        "choices": [
+          "low",
+          "mid",
+          "high"
+        ],
+        "usual": "mid"
+      }
+    },
     "cowbell808": {
       "decay": {
         "least": 0,
@@ -783,6 +833,20 @@
         "most": 60,
         "unit": "s",
         "usual": 1.2
+      }
+    },
+    "cymbal808": {
+      "brightness": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.5
+      },
+      "decay": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 2.2
       }
     },
     "donk": {
@@ -2130,6 +2194,14 @@
         "usual": 420
       }
     },
+    "maracas808": {
+      "decay": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.03
+      }
+    },
     "noise": {
       "envelope.attack": {
         "least": 0,
@@ -2395,6 +2467,14 @@
         "usual": 0.1
       }
     },
+    "rimshot808": {
+      "decay": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.013
+      }
+    },
     "sample": {
       "attack": {
         "least": 0,
@@ -2506,6 +2586,26 @@
         "most": 20000,
         "unit": "Hz",
         "usual": 5000
+      }
+    },
+    "snare808": {
+      "brightness": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.5
+      },
+      "decay": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.23
+      },
+      "snappy": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.5
       }
     },
     "snare909": {
@@ -3025,6 +3125,34 @@
         "most": 48,
         "unit": "semitones",
         "usual": 5
+      }
+    },
+    "tom808": {
+      "decay": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.4
+      },
+      "pitchFall": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.25
+      },
+      "pitchFrom": {
+        "least": -48,
+        "most": 48,
+        "unit": "semitones",
+        "usual": 0.5
+      },
+      "sound": {
+        "choices": [
+          "low",
+          "mid",
+          "high"
+        ],
+        "usual": "mid"
       }
     },
     "trombone": {

@@ -80,6 +80,14 @@ fn a_drum_keeps_its_length_at_any_pitch() {
         "tom",
         "conga",
         "rimshot",
+        "snare808",
+        "clap808",
+        "tom808",
+        "conga808",
+        "rimshot808",
+        "claves808",
+        "maracas808",
+        "cymbal808",
     ] {
         let end = |pitch: i32| {
             let heard = play(name, json!({}), json!([{ "beat": 0, "pitch": pitch }]));
@@ -130,6 +138,14 @@ fn every_drum_sounds_higher_when_it_is_tuned_up() {
         "tom",
         "conga",
         "rimshot",
+        "snare808",
+        "clap808",
+        "tom808",
+        "conga808",
+        "rimshot808",
+        "claves808",
+        "maracas808",
+        "cymbal808",
         "kickHardstyle",
         "kickHardcore",
     ] {
@@ -495,6 +511,14 @@ fn the_highest_hits_are_no_louder_than_usual() {
         "tom",
         "conga",
         "rimshot",
+        "snare808",
+        "clap808",
+        "tom808",
+        "conga808",
+        "rimshot808",
+        "claves808",
+        "maracas808",
+        "cymbal808",
     ] {
         let most = |pitch: i32| {
             loudest(&play(
@@ -534,6 +558,14 @@ fn a_drum_plays_the_note_it_is_given() {
         ("tom", json!({ "decay": 1 })),
         ("conga", json!({ "decay": 1 })),
         ("rimshot", json!({ "decay": 1 })),
+        (
+            "snare808",
+            json!({ "snappy": 0, "brightness": 0, "decay": 1 }),
+        ),
+        ("tom808", json!({ "decay": 1 })),
+        ("conga808", json!({ "decay": 1 })),
+        ("rimshot808", json!({ "decay": 1 })),
+        ("claves808", json!({ "decay": 1 })),
     ] {
         for hz in [262.0, 523.0] {
             let heard = play(
