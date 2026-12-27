@@ -64,8 +64,8 @@
 //! a tone. Distortion makes quiet sounds louder by what `drive` says, and long echoes and rooms add up what is held.
 //! Only a limiter at the end keeps all of that below full level.
 //!
-//! Chorus, flanger, phaser and rotary move by a clock of their own. In a song they can go by its time instead, so that they
-//! sound the same whenever it plays. Count the samples in `u64`, because `u32` is full after a day:
+//! Chorus, flanger, phaser and rotary move by a clock of their own. In a song they can go by its time instead, so that
+//! they sound the same whenever it plays. Count the samples in `u64`, because `u32` is full after a day:
 //!
 //! ```
 //! use score_effects::{Chorus, ChorusSettings};
