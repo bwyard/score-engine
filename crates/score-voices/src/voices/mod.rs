@@ -11,6 +11,7 @@ mod cowbell808;
 mod cymbal;
 mod fm;
 mod fm6;
+mod folded;
 mod harmonics;
 mod hihat;
 mod hihat808;
@@ -29,8 +30,10 @@ mod snare909;
 mod stack;
 mod strike;
 mod string_machine;
+mod swarm;
 mod synth;
 mod theremin;
+mod wander;
 mod waveguide;
 mod wind;
 
@@ -48,6 +51,7 @@ use cowbell808::{Cowbell808, Cowbell808Settings};
 use cymbal::{Cymbal, CymbalSettings};
 use fm::{Fm, FmSettings};
 use fm6::{Fm6, Fm6Settings};
+use folded::{Folded, FoldedSettings};
 use harmonics::{Organ, Plucked, StringSettings};
 use hihat::{Hihat, HihatSettings};
 use hihat808::{Hihat808, Hihat808Settings};
@@ -66,6 +70,7 @@ use snare::{Snare, SnareSettings};
 use snare909::{Snare909, Snare909Settings};
 use stack::{Stack, StackSettings};
 use string_machine::{StringMachine, StringMachineSettings};
+use swarm::{Swarm, SwarmSettings};
 use synth::{Synth, SynthSettings};
 use theremin::{Theremin, ThereminSettings};
 use wind::{Wind, WindSettings};
@@ -74,7 +79,7 @@ use wind::{Wind, WindSettings};
 pub const MOST_NOTES: u32 = 16;
 
 /// Every instrument that plays notes by itself.
-pub const NAMES: [&str; 60] = [
+pub const NAMES: [&str; 62] = [
     "acoustic-guitar",
     "arp",
     "bass-303",
@@ -92,6 +97,7 @@ pub const NAMES: [&str; 60] = [
     "flugelhorn",
     "fm6",
     "fmsynth",
+    "folded",
     "french-horn",
     "guitar",
     "hammond",
@@ -124,6 +130,7 @@ pub const NAMES: [&str; 60] = [
     "stringmachine",
     "subsynth",
     "supersaw",
+    "swarm",
     "synclead",
     "synth",
     "tambourine",
@@ -209,6 +216,10 @@ pub enum Instrument {
     Rain(RainSettings),
     /// Noise that whistles, in gusts.
     Wind(WindSettings),
+    /// Saws that each wander around the pitch.
+    Swarm(SwarmSettings),
+    /// A sine that folds back on itself.
+    Folded(FoldedSettings),
     /// Electric pianos.
     Pickup(PickupSettings),
     /// Pads, supersaws, stabs: oscillators a little out of tune through one filter.
@@ -260,6 +271,8 @@ impl Instrument {
             "blown" => Ok(Self::Blown(BlownSettings::read(params))),
             "rain" => Ok(Self::Rain(RainSettings::read(params))),
             "wind" => Ok(Self::Wind(WindSettings::read(params))),
+            "swarm" => Ok(Self::Swarm(SwarmSettings::read(params))),
+            "folded" => Ok(Self::Folded(FoldedSettings::read(params))),
             "sax" => Ok(Self::Sax(SynthSettings::sax(params))),
             "theremin" => Ok(Self::Theremin(ThereminSettings::read(params))),
             "bus" => Ok(Self::Bus),
@@ -298,6 +311,8 @@ impl Instrument {
             | Self::Blown(_)
             | Self::Rain(_)
             | Self::Wind(_)
+            | Self::Swarm(_)
+            | Self::Folded(_)
             | Self::Pickup(_) => 0.25,
             Self::Organ => 0.22,
             Self::Hihat808(_)
@@ -332,6 +347,8 @@ impl Instrument {
             Self::Blown(settings) => settings.level.attack + settings.level.decay,
             Self::Rain(settings) => settings.level.attack + settings.level.decay,
             Self::Wind(settings) => settings.level.attack + settings.level.decay,
+            Self::Swarm(settings) => settings.level.attack + settings.level.decay,
+            Self::Folded(settings) => settings.level.attack + settings.level.decay,
             Self::Pickup(settings) => settings.attack + settings.held,
             // A plucked string rings out, the lowest ones a few times longer.
             Self::Plucked(settings) => 4.0 * settings.length,
@@ -432,6 +449,8 @@ impl Instrument {
             | Self::Blown(_)
             | Self::Rain(_)
             | Self::Wind(_)
+            | Self::Swarm(_)
+            | Self::Folded(_)
             | Self::Pickup(_)
             | Self::Organ => MOST_NOTES,
             _ => 4,
@@ -468,6 +487,8 @@ impl Instrument {
             Self::Blown(settings) => Voice::Blown(Blown::start(*settings, note)),
             Self::Rain(settings) => Voice::Rain(Rain::start(*settings, note)),
             Self::Wind(settings) => Voice::Wind(Wind::start(*settings, note)),
+            Self::Swarm(settings) => Voice::Swarm(Swarm::start(*settings, note)),
+            Self::Folded(settings) => Voice::Folded(Folded::start(*settings, note)),
             Self::Pickup(settings) => Voice::Pickup(Pickup::start(*settings, note)),
             Self::Organ => Voice::Organ(Organ::start(note)),
             Self::Kick909(settings) => Voice::Kick909(Kick909::start(*settings, note.seed)),
@@ -511,6 +532,8 @@ pub enum Voice {
     Blown(Blown),
     Rain(Rain),
     Wind(Wind),
+    Swarm(Swarm),
+    Folded(Folded),
     Pickup(Pickup),
     Snare(Snare),
     Hihat(Hihat),
@@ -571,6 +594,14 @@ impl Voice {
                 let sound = voice.step(sample_rate, motion);
                 (sound.unwrap_or_default(), sound.is_some())
             }
+            Self::Swarm(voice) => {
+                let sound = voice.step(sample_rate, motion);
+                (sound.unwrap_or_default(), sound.is_some())
+            }
+            Self::Folded(voice) => {
+                let sound = voice.step(sample_rate, motion);
+                ([sound.unwrap_or(0.0); 2], sound.is_some())
+            }
             Self::Pickup(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
             Self::Kick909(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
             Self::Snare(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
@@ -599,6 +630,8 @@ impl Voice {
             Self::Organ(voice) => voice.gate = 0,
             Self::Rain(voice) => voice.gate = 0,
             Self::Wind(voice) => voice.gate = 0,
+            Self::Swarm(voice) => voice.gate = 0,
+            Self::Folded(voice) => voice.gate = 0,
             Self::Stack(voice) => voice.gate = 0,
             Self::StringMachine(voice) => voice.gate = 0,
             Self::Synth(voice) => voice.gate = 0,
@@ -647,6 +680,8 @@ impl Voice {
             Self::Noise(voice) => (Some(&mut voice.age), &mut voice.gate),
             Self::Rain(voice) => (Some(&mut voice.age), &mut voice.gate),
             Self::Wind(voice) => (Some(&mut voice.age), &mut voice.gate),
+            Self::Swarm(voice) => (Some(&mut voice.age), &mut voice.gate),
+            Self::Folded(voice) => (Some(&mut voice.age), &mut voice.gate),
             Self::Stack(voice) => (Some(&mut voice.age), &mut voice.gate),
             Self::StringMachine(voice) => (Some(&mut voice.age), &mut voice.gate),
             Self::Sample(voice) if !voice.is_let_go() => {
@@ -917,6 +952,8 @@ mod tests {
             "blown",
             "rain",
             "wind",
+            "swarm",
+            "folded",
             "fmsynth",
             "rhodes",
             "wurlitzer",
@@ -1047,6 +1084,7 @@ mod tests {
         let settings = json!({ "envelope": times, "ampAdsr": times });
         for name in [
             "synth", "sax", "bass-303", "pad", "subsynth", "rhodes", "arp", "rain", "wind",
+            "swarm", "folded",
         ] {
             assert_eq!(
                 instrument(name, &settings).default_seconds(),
@@ -1114,6 +1152,8 @@ mod tests {
             "wavetable",
             "rain",
             "wind",
+            "swarm",
+            "folded",
         ] {
             let sustained = json!({ "sound": "organ", "envelope": { "sustain": 1.0, "release": 0.3 }, "wave": "sine" });
             let note = Note {
@@ -1145,6 +1185,8 @@ mod tests {
                 Voice::Noise(voice) => (voice.age, voice.gate) = (OLD, 1),
                 Voice::Rain(voice) => (voice.age, voice.gate) = (OLD, 1),
                 Voice::Wind(voice) => (voice.age, voice.gate) = (OLD, 1),
+                Voice::Swarm(voice) => (voice.age, voice.gate) = (OLD, 1),
+                Voice::Folded(voice) => (voice.age, voice.gate) = (OLD, 1),
                 Voice::Stack(voice) => (voice.age, voice.gate) = (OLD, 1),
                 Voice::StringMachine(voice) => (voice.age, voice.gate) = (OLD, 1),
                 _ => {}

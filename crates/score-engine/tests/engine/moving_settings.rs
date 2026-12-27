@@ -30,6 +30,20 @@ fn apart(one: &[f32], other: &[f32]) -> f32 {
         .fold(0.0, f32::max)
 }
 
+/// The fold grows with the square of its setting.
+#[test]
+fn half_of_the_folds_are_half_of_what_the_setting_gives() {
+    let moved = play("folded", &json!({ "fold": 0.8 }), &held("index", 0.5));
+    let less = play(
+        "folded",
+        &json!({ "fold": 0.8 * 0.5_f64.sqrt() }),
+        &json!([]),
+    );
+    let still = play("folded", &json!({ "fold": 0.8 }), &json!([]));
+    assert!(apart(&moved, &less) < 2e-2, "{}", apart(&moved, &less));
+    assert!(apart(&moved, &still) > 5e-2);
+}
+
 #[test]
 fn half_of_a_setting_is_the_setting_halved() {
     let share = |instrument, moving, name: &str| {
@@ -77,6 +91,7 @@ fn half_of_a_setting_is_the_setting_halved() {
         share("rain", "drive", "density"),
         share("rain", "detune", "spread"),
         share("wind", "drive", "gusts"),
+        share("swarm", "detune", "spread"),
         (
             "bass-303",
             "resonance",
@@ -319,6 +334,8 @@ fn a_moving_filter_behind_an_instrument_does_not_change_the_instrument_too() {
     for instrument in [
         "rain",
         "wind",
+        "swarm",
+        "folded",
         "bowed",
         "blown",
         "stringmachine",

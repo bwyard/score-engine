@@ -4,12 +4,13 @@
 use super::line::{EVERY, Line};
 use super::strike::CURVED;
 use super::synth::{Filter, Keep};
+use super::wander::Wander;
 use super::{Note, has_ended, moved, white_noise};
 use crate::convert::approximate;
 use crate::motion::Motion;
 use crate::params::Params;
 use crate::sound::Frame;
-use prime_osc::{AdsrParams, AdsrState, adsr_curve_step, lfo_cosine};
+use prime_osc::{AdsrParams, AdsrState, adsr_curve_step};
 use prime_random::prng_next;
 use prime_signal::SvfState;
 use std::f32::consts::TAU;
@@ -76,45 +77,6 @@ impl WindSettings {
     }
 }
 
-/// A strength from -1 to 1 that goes from one chance value to the next without a corner.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Wander {
-    from: f32,
-    to: f32,
-    way: f32,
-}
-
-impl Wander {
-    fn start(chance: u32) -> (Self, u32) {
-        let (to, chance) = white_noise(chance);
-        let start = Self {
-            from: 0.0,
-            to,
-            way: 0.0,
-        };
-        (start, chance)
-    }
-
-    fn now(self) -> f32 {
-        let done = 0.5 - 0.5 * lfo_cosine(self.way / 2.0);
-        self.from + (self.to - self.from) * done
-    }
-
-    fn next(self, step: f32, chance: u32) -> (Self, u32) {
-        let way = self.way + step;
-        if way < 1.0 {
-            return (Self { way, ..self }, chance);
-        }
-        let (to, chance) = white_noise(chance);
-        let next = Self {
-            from: self.to,
-            to,
-            way: way.fract(),
-        };
-        (next, chance)
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Wind {
     settings: WindSettings,
@@ -141,8 +103,8 @@ pub struct Wind {
 
 impl Wind {
     pub fn start(settings: WindSettings, note: Note) -> Self {
-        let (gust, chance) = Wander::start(prng_next(note.seed).1);
-        let (flutter, chance) = Wander::start(chance);
+        let (gust, chance) = Wander::start(0.0, prng_next(note.seed).1);
+        let (flutter, chance) = Wander::start(0.0, chance);
         let still = Line::at(0.0);
         Self {
             settings,

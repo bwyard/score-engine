@@ -72,6 +72,8 @@ Every instrument of the song language has a voice. Settings follow the original.
 | A wave that goes round in a pipe, kept going by a reed or a jet of air | `blown` |
 | Drops that fall by chance: 12 sines that ring and fade in turn, each with a splash of noise | `rain` |
 | Noise through a narrow band that gusts make louder and higher, another one left and right | `wind` |
+| Eight saws that each wander around the pitch, spread between left and right | `swarm` |
+| A sine that is pushed so far that it folds back, again and again | `folded` |
 | A bar or reed that swings past a magnet pickup | `rhodes`, `wurlitzer` |
 | A plucked string: 40 overtones that each fade at their own pace, worked out from the age of the note | `pluck`, `karplus`, `guitar`, `acoustic-guitar`, `bass-guitar`, `clavinet` |
 | Sines at the pitches of the drawbars | `hammond` |
@@ -143,6 +145,27 @@ A note played harder is brighter on the FM instruments: `touch` is the power of 
 - **`brightness`** adds the hiss of the air and lets more highs through.
 
 `gusts` can move. The movement is multiplied with the setting, as for `density`. Played by hand, the knob `drive` turns the gusts and `filter` the brightness. In a song, a filter that moves is the one behind the wind.
+
+### A swarm
+
+`swarm` is eight saws that never stay in one place. In a `supersaw` each is out of tune by an amount that stays.
+
+- **`spread` is how far they go from the pitch**: 1.5 semitones as usual, and an octave to either side at 1. It grows with the square, so the lower half goes from one pitch to a wide chorus.
+- **`speed` is how soon each goes somewhere else**: from once in 5 seconds to 10 times a second, and about 1.4 times as usual. Each goes its own way, which comes from the seed of the note.
+- **`brightness`** lets more highs through.
+
+`spread` can move, with `detune`. Played by hand, the knob `detune` turns the spread and `filter` the brightness.
+
+### A folded wave
+
+`folded` starts as nearly a sine. The further it is pushed, the more often its top and bottom fold back, and each fold adds overtones. It follows no machine.
+
+- **`fold` is how far it is pushed**, up to 16.5 radians, which is about ten folds in every wave. It grows with the square, so the first folds have room.
+- **`lean` pushes one side further than the other**, which brings in the even overtones. At 0 there are only odd ones, as in a square wave.
+- **`sweep` is how far the folds follow the envelope**, so a note is brighter at its front.
+- **No false tones.** The fold is a sine too, so the overtones end soon after the number of radians. High notes are pushed only as far as their overtones fit. What is false is at least 45 dB below the note, tested up to 7,000 Hz.
+
+`fold` can move, with `index`: the movement is multiplied with the number of radians. The knob `index` does the same.
 
 The finished sounds were then compared with 22 recorded notes that no number was fitted to. This is how far their overtones are from the recording on average. "Earlier" is the first version of these instruments, a filtered wave or two FM sines. The last column compares two recordings of the same note: two takes on the trumpet, a loud and a softer hit on the pianos.
 
@@ -239,8 +262,8 @@ When the next bar is late, the last one plays again. Waves go on through that. S
 | Pitch | In semitones |
 | Filter | In octaves from where it is set. In every note of the instruments made with a filter, else in the first effect |
 | Resonance | Multiplied, in decibels. Where the resonance is a ratio, as in a band-pass, the ratio is. Decibels below 0 go up to 0 |
-| Index | Multiplied: how far one sine bends another in the FM sounds. In `lead` it moves both pairs, and `.modIndex()` sets the first |
-| Detune | Multiplied: how far the waves of pads, supersaws and the like are apart, the operators of `fm6` out of tune, the drops of `rain` from the pitch, and the `ensemble` of a string machine |
+| Index | Multiplied: how far one sine bends another in the FM sounds, and how far `folded` is pushed. In `lead` it moves both pairs, and `.modIndex()` sets the first |
+| Detune | Multiplied: how far the waves of pads, supersaws and the like are apart, the operators of `fm6` out of tune, the drops of `rain` and the saws of a `swarm` from the pitch, and the `ensemble` of a string machine |
 | Drive | Multiplied: how hard the 808 and hard kicks are pressed, the `pressure` of a bow, the `breath` in a pipe, the `density` of rain and the `gusts` of wind. At most the setting itself |
 
 The last four take at most 5 ms too, also into a bar where they do not move.

@@ -1758,6 +1758,50 @@
         "usual": 0.5
       }
     },
+    "folded": {
+      "envelope.attack": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.005
+      },
+      "envelope.decay": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.5
+      },
+      "envelope.release": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.2
+      },
+      "envelope.sustain": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.6
+      },
+      "fold": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.5
+      },
+      "lean": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.2
+      },
+      "sweep": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.6
+      }
+    },
     "french-horn": {
       "envelope.attack": {
         "least": 0,
@@ -2743,6 +2787,50 @@
         "most": 20000,
         "unit": "Hz",
         "usual": 15000
+      }
+    },
+    "swarm": {
+      "brightness": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.6
+      },
+      "envelope.attack": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.05
+      },
+      "envelope.decay": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.2
+      },
+      "envelope.release": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.3
+      },
+      "envelope.sustain": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.8
+      },
+      "speed": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.5
+      },
+      "spread": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.35
       }
     },
     "synclead": {
