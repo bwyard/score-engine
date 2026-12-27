@@ -26,7 +26,7 @@ pub fn claim(build: &Path, root: &Path) -> anyhow::Result<()> {
         .display()
         .to_string()
         // Windows puts this before every full path.
-        .replace(r"\?\", "");
+        .replace(r"\\?\", "");
     let file = build.join(OWNER);
     match fs::read_to_string(&file) {
         Ok(owner) if owner == root => Ok(()),
@@ -67,9 +67,10 @@ mod tests {
 
         let [new, again, other] = results.map(|result| result.err().map(|err| err.to_string()));
         assert_eq!([new, again], [None, None]);
-        assert!(
-            other.is_some_and(|text| text.contains("first") && text.contains("CARGO_TARGET_DIR"))
-        );
+        assert!(other.is_some_and(|text| text.contains("first")
+            && text.contains("CARGO_TARGET_DIR")
+            && !text.contains(r"\?\")
+            && !text.contains(r" \")));
         assert!(cleaned.is_ok(), "{cleaned:?}");
         Ok(())
     }
