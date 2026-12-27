@@ -1,5 +1,5 @@
 use super::hihat808::Squares;
-use super::strike::Strike;
+use super::strike::{Strike, decay};
 use super::tuned;
 use crate::convert::approximate;
 use crate::motion::Motion;
@@ -39,7 +39,7 @@ impl Cymbal808Settings {
             ring: Strike {
                 attack: 0.0005,
                 hold: 0.0,
-                length: params.seconds_or("decay", 2.2),
+                length: decay(params, 2.2),
                 bend: 1.0,
             },
             dark: 1.0 - 0.47 * brightness * brightness,
