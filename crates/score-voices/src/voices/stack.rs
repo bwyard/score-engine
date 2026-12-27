@@ -19,16 +19,17 @@ const CENTS: f32 = 1_200.0;
 const UNEVEN: f32 = 0.977;
 /// Where each oscillator starts, in turns, with two of them, with three, and so on. From the start and while they drift
 /// apart, they are as loud on the left as on the right, and together about as loud as the sum of their power, so a short
-/// note has no hole in it. Their lowest tone never comes near to cancelling out, or [`LOOSE`] would decide whether a note
-/// is deep. Found with a numerical search.
+/// note has no hole in it. None of the first six overtones comes near to cancelling out, or the pitch and [`LOOSE`] would
+/// decide which of them a note has, and neighbouring notes would sound like different instruments. Found with a
+/// numerical search.
 const STARTS: [[f32; MOST]; MOST - 1] = [
     [0.0, 0.94, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.763, 0.525, 0.0, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.98, 0.606, 0.587, 0.0, 0.0, 0.0, 0.0],
-    [0.0, 0.356, 0.194, 0.055, 0.398, 0.0, 0.0, 0.0],
-    [0.0, 0.393, 0.4, 0.173, 0.183, 0.573, 0.0, 0.0],
-    [0.0, 0.366, 0.463, 0.255, 0.051, 0.15, 0.512, 0.0],
-    [0.0, 0.365, 0.536, 0.275, 0.379, 0.117, 0.29, 0.654],
+    [0.0, 0.738, 0.537, 0.0, 0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.029, 0.532, 0.61, 0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.366, 0.329, 0.302, 0.667, 0.0, 0.0, 0.0],
+    [0.0, 0.481, 0.476, 0.38, 0.423, 0.865, 0.0, 0.0],
+    [0.0, 0.363, 0.509, 0.299, 0.209, 0.292, 0.694, 0.0],
+    [0.0, 0.478, 0.591, 0.641, 0.573, 0.592, 0.852, 0.117],
 ];
 /// How much that differs from note to note, in turns.
 const LOOSE: f32 = 0.03;
@@ -612,23 +613,68 @@ mod tests {
         }
     }
 
+    /// How strong one overtone is.
+    fn overtone(sound: &[Frame], hz: f32) -> f32 {
+        let turn = std::f32::consts::TAU * hz / RATE;
+        let [re, im] = sound
+            .iter()
+            .zip(0_u32..)
+            .fold([0.0; 2], |[re, im], ([left, right], n)| {
+                let (sine, cosine) = (turn * approximate(n)).sin_cos();
+                [re + (left + right) * cosine, im + (left + right) * sine]
+            });
+        re * re + im * im
+    }
+
+    /// Or some notes of a melody would sound hollow between the others.
+    #[test]
+    fn no_overtone_of_a_short_note_is_missing() {
+        let supersaw = read("supersaw", &json!({ "detune": 10 }));
+        for count in 3..=8 {
+            for hz in [110.0, 220.0, 277.18, 329.63, 440.0] {
+                let [many, one] =
+                    [count, 1].map(|count| play(StackSettings { count, ..supersaw }, hz, 0.1));
+                for number in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0] {
+                    let [many, one] = [&many, &one].map(|sound| overtone(sound, hz * number));
+                    let louder = louder(many, one);
+                    assert!(
+                        louder > -12.0,
+                        "{count} saws at {hz} Hz, overtone {number}: {louder} dB"
+                    );
+                }
+            }
+        }
+    }
+
     /// A stab is over before its saws have drifted apart, so what they add up to at the start is all there is.
     #[test]
     fn a_short_note_is_as_loud_on_the_left_as_on_the_right() {
-        for name in ["supersaw", "stab"] {
-            for count in 2..=8 {
-                for hz in [110.0, 220.0, 440.0, 880.0] {
-                    for seconds in [0.05, 0.1, 0.3] {
-                        let settings = StackSettings {
-                            count,
-                            ..read(name, &json!({}))
-                        };
-                        let lean = lean(settings, hz, seconds);
-                        assert!(
-                            lean.abs() < 1.0,
-                            "{count} saws of {name} at {hz} Hz for {seconds} s: {lean} dB"
-                        );
-                    }
+        let named = [
+            "hoover",
+            "pad",
+            "reese",
+            "stab",
+            "supersaw",
+            "synclead",
+            "wavetable",
+            "wobble",
+        ]
+        .map(|name| (name, read(name, &json!({}))));
+        let unison = [1, 2, 4].map(|pairs| {
+            let params = json!({ "unison": pairs });
+            let settings =
+                StackSettings::subsynth(Params::new(params.as_object().expect("settings")));
+            ("subsynth", settings)
+        });
+        for (name, settings) in named.into_iter().chain(unison) {
+            for hz in [110.0, 220.0, 440.0, 880.0] {
+                for seconds in [0.05, 0.1, 0.3] {
+                    let lean = lean(settings, hz, seconds);
+                    assert!(
+                        lean.abs() < 1.0,
+                        "{name} of {} saws at {hz} Hz for {seconds} s: {lean} dB",
+                        settings.count
+                    );
                 }
             }
         }
