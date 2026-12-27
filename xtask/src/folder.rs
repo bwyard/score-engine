@@ -24,7 +24,9 @@ pub fn claim(build: &Path, root: &Path) -> anyhow::Result<()> {
     let root = fs::canonicalize(root)
         .with_context(|| format!("looking for {}", root.display()))?
         .display()
-        .to_string();
+        .to_string()
+        // Windows puts this before every full path.
+        .replace(r"\?\", "");
     let file = build.join(OWNER);
     match fs::read_to_string(&file) {
         Ok(owner) if owner == root => Ok(()),
