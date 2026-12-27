@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 mod cmd;
+mod folder;
 mod plan;
 mod project;
 mod run;
@@ -14,19 +15,13 @@ use std::env;
 use std::ffi::OsStr;
 use std::fs;
 use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, ExitCode};
 
 use crate::plan::Ctx;
 use crate::tools::Tools;
 
 const TOOLS: &str = include_str!("../tools.toml");
-
-fn workspace_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .map_or_else(|| PathBuf::from("."), Path::to_path_buf)
-}
 
 fn flag(name: &str) -> bool {
     env::var(name).is_ok_and(|value| value == "true")
@@ -89,7 +84,8 @@ fn context(root: &Path) -> Ctx {
 fn run() -> anyhow::Result<()> {
     let args: Vec<String> = env::args().skip(1).collect();
     let task = task::parse(&args)?;
-    let root = workspace_root();
+    let root = folder::workspace_root();
+    folder::claim(&folder::build_folder()?, &root)?;
     let steps = plan::plan(&task, &context(&root), &Tools::parse(TOOLS)?)?;
     run::execute(&root, &steps)
 }

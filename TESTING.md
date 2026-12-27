@@ -45,7 +45,7 @@ The tests of the engine are one program, `crates/score-engine/tests/engine`, wit
 
 | Command | When |
 |---|---|
-| `cargo xtask check` | Before a push. Format, lints, tests, dependencies |
+| `cargo xtask check` | Before a push. Format, lints, tests, dependencies. Two working copies need a `CARGO_TARGET_DIR` each: in one that they share, Cargo runs the tests of the other. `cargo xtask` stops there and says so |
 | `cargo xtask test-repeat 5` | After adding a test that uses threads or time |
 | `cargo xtask mutants` | After changing the engine. With `XTASK_BASE_REF=origin/main`, only what changed |
 | `cargo xtask coverage` | To find code no test reaches |
