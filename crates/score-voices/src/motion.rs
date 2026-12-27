@@ -15,7 +15,7 @@ pub struct Motion {
     pub index: f32,
     /// Multiplies how far oscillators are out of tune, how far apart drops of rain are, and the ensemble of a string machine.
     pub detune: f32,
-    /// Multiplies how hard a drum is pressed, and how dense rain is.
+    /// Multiplies how hard a drum is pressed, how dense rain is, and how far the gusts of wind go.
     pub drive: f32,
     /// Added to where a string is bowed, from the bridge at 0 to the end of the fingerboard at 1.
     pub position: f32,

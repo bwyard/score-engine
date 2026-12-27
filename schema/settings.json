@@ -3035,6 +3035,56 @@
         "usual": 6000
       }
     },
+    "wind": {
+      "brightness": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.5
+      },
+      "envelope.attack": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.3
+      },
+      "envelope.decay": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.2
+      },
+      "envelope.release": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 0.8
+      },
+      "envelope.sustain": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 1
+      },
+      "gusts": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.5
+      },
+      "speed": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.4
+      },
+      "whistle": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.5
+      }
+    },
     "wobble": {
       "detune": {
         "least": 0,
