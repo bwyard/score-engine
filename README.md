@@ -20,8 +20,8 @@ The same input gives the same sound, bit for bit. Nothing on the audio thread al
 
 ```toml
 [dependencies]
-score-effects = { git = "https://github.com/bwyard/score-engine", tag = "v0.1.0" }
-score-voices = { git = "https://github.com/bwyard/score-engine", tag = "v0.1.0" }
+score-effects = { git = "https://github.com/bwyard/score-engine", tag = "v0.2.0" }
+score-voices = { git = "https://github.com/bwyard/score-engine", tag = "v0.2.0" }
 ```
 
 `cargo doc --open` explains every crate with examples. [Engine](docs/engine.md) explains how the sound is made.
