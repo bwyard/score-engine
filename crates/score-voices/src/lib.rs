@@ -2,7 +2,7 @@
 //!
 //! [`Instrument::named`] sets one up and may allocate, [`Instrument::names`] lists them, and [`Instrument::settings`]
 //! what can be set. [`LiveNote`] plays one: start, turn, release. [`LiveNotes`] plays many by their keys. The engine plays
-//! the same voices, at times it knows ahead.
+//! the same voices, at times it knows ahead. [`Instrument::wave`] gives one wave of it, to draw.
 //!
 //! Full level is 1. One note can pass it: a bass-303 gets to 1.6 as usual, a rimshot to 1.5, and none to more than 2.2.
 //! Notes add up, so 24 that start together can reach about 20. [`LiveNotes`] holds its sum
@@ -21,6 +21,7 @@ pub mod params;
 mod sound;
 mod stretch;
 mod voices;
+mod wave;
 
 pub use instrument::{Instrument, Setting, Unknown};
 pub use live::{Key, Knobs, LiveNote, LiveNotes};
