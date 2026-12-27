@@ -201,6 +201,14 @@ fn a_high_rush_is_as_loud_next_to_its_hiss_as_a_low_one() {
 }
 
 #[test]
+fn a_whistle_close_to_the_highest_tone_is_as_loud_as_a_low_one() {
+    let whistle = set(&[("gusts", 0.0), ("whistle", 0.5), ("brightness", 0.0)]);
+    let level = |hz: f32| decibels(loudness(&hear(&whistle, hz, 1, 8_000.0, 20.0)));
+    let apart = level(3_000.0) - level(220.0);
+    assert!(apart.abs() < 3.0, "{apart} dB");
+}
+
+#[test]
 fn a_gust_that_is_louder_is_also_higher() {
     let wind = set(&[
         ("gusts", 1.0),
