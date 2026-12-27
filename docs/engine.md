@@ -54,9 +54,9 @@ Every instrument of the song language has a voice. Settings follow the original.
 
 | How it is made | Instruments |
 |---|---|
-| Fitted to recordings of the machine | `kick808`, `kick909`, `snare909`, `clap909`, `cowbell808`, `hihat808`, `hihatopen808` |
-| Noise through three bands and a few tones that share no key, fitted to recordings | `hihat909`, `hihatopen909`, `crash`, `ride`, `shaker`, `tambourine` |
-| Up to three sines that fall to their pitch, and the noise of the stick, fitted to recordings | `tom`, `conga`, `rimshot` |
+| Fitted to recordings of the machine | `kick808`, `kick909`, `snare909`, `clap909`, `cowbell808`, `hihat808`, `hihatopen808`, `clap808`, `snare808`, `cymbal808` |
+| Noise through three bands and a few tones that share no key, fitted to recordings | `hihat909`, `hihatopen909`, `crash`, `ride`, `shaker`, `tambourine`, `maracas808` |
+| Up to three sines that fall to their pitch, and the noise of the stick, fitted to recordings | `tom`, `conga`, `rimshot`, `tom808`, `conga808`, `rimshot808`, `claves808` |
 | The same sine as the 808 kick, pressed into a distortion | `kickHardstyle`, `kickHardcore` |
 | Curves of our own | `kick`, `snare`, `hihat` |
 | One wave through one filter | `synth`, `arp`, `sax`, `theremin`, `bass-303` |
@@ -239,6 +239,25 @@ The hats, crash, ride, tom and rimshot follow a TR-909, and the conga a TR-808. 
 **Fades are curves.** A decay or release falls fast at first and then levels out, as in analogue synths, and ends exactly when the song says. The 303's filter moves by equal intervals instead of equal numbers of Hz, because that is how pitch is heard.
 
 Low-pass and high-pass resonance is in decibels, as in Web Audio. Band-pass resonance is a plain ratio.
+
+### The rest of the TR-808
+
+These follow recordings of one TR-808, number 103852, which Michael Fischer made at Technopolis in 1994, one drum at a time, with every knob in five positions. He gives them away: "these samples are absolutely free". How much one machine may be off comes from a second set, [the TR-08](https://freesound.org/people/Karman_Lyne/packs/29226/) that Roland made later, recorded by Karman_Lyne, in the public domain (CC0). `tests/engine/kit808.rs` has the numbers.
+
+| Sound | What it is | Length |
+|---|---|---|
+| `snare808` | two steady tones at 172 and 339 Hz, and noise from 1.2 kHz up. `brightness` turns from the lower tone to the higher, and `snappy` opens the noise | the tones lose 31 and 98 dB in 0.1 s, the noise 28 dB |
+| `clap808` | noise around 1.25 kHz, narrower than that of the 909 | four bursts, 11.5 ms apart, and a room behind them, which is all that `decay` changes |
+| `tom808` | one sine at 88.5, 134.5 or 187 Hz, as `sound` says: `low`, `mid` or `high`. It falls by about 1%, over a dark noise 31 to 35 dB under it | loses 10, 15 or 21 dB in 0.1 s |
+| `conga808` | the same circuit at 200.5, 281 or 412 Hz, without the noise and the fall | loses 11, 22 or 25 dB in 0.1 s |
+| `rimshot808` | tones at 475, 931 and 1,712 Hz, so loud that they press each other flat | shuts after 13 ms |
+| `claves808` | one sine at 2,422 Hz | loses 25 dB in 30 ms |
+| `maracas808` | noise that gets louder up to 16 kHz | rises for 20 ms, then gone in 10 |
+| `cymbal808` | the six squares of the hats in three bands, around 3 and 6.7 kHz and above 9.8, which fade apart, as [Werner, Abel and Smith](http://speech.di.uoa.gr/ICMC-SMC-2014/images/VOL_2/1453.pdf) found in the circuit. `brightness` takes the lower two down | the hiss loses 12 dB in 0.2 s. The lower band swells for 0.1 s and rings on for `decay` |
+
+That a tom is a conga with a quiet dark noise in place of a room is from [an analysis of the circuit](https://baratatronix.squarespace.com/blog/808-tom-synthesis).
+
+What is still different from the recordings: the room of the clap is up to 9 dB brighter above 5 kHz, though darker than that of the TR-08. The hands of the clap have 6 dB more below 640 Hz. The rimshot is silent after 13 ms, where the machine goes on at -50 dB. The lower tone of the rimshot is 5% higher. Its pressed tones bring false ones, 40 dB below the hit at its usual pitch, and 30 dB an octave higher. The highest band of the cymbal rings on 5 dB louder after a second. No two hits of the machine are the same, and those here without noise are.
 
 ## Sound files that follow the tempo
 

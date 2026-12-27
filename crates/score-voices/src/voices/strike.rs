@@ -2,6 +2,8 @@ use prime_osc::exp_curve;
 
 /// Bend of a fall that has lost two thirds of its way after a fifth of its time.
 pub const CURVED: f32 = 5.0;
+/// Bend of a fall that loses 6 decibels in every tenth of its time, as a circuit does that rings and is left alone.
+pub const RINGS: f32 = 7.0;
 
 /// Level of a sound that is struck and then left alone, as a function of its age in seconds.
 #[derive(Clone, Copy, Debug, PartialEq)]

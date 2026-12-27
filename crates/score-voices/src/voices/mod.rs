@@ -9,6 +9,7 @@ mod brass;
 mod clap909;
 mod cowbell808;
 mod cymbal;
+mod cymbal808;
 mod diode;
 mod fm;
 mod fm6;
@@ -27,6 +28,7 @@ mod rain;
 mod sample;
 mod skin;
 mod snare;
+mod snare808;
 mod snare909;
 mod stack;
 mod strike;
@@ -50,6 +52,7 @@ use brass::{Brass, BrassSettings};
 use clap909::{Clap909, Clap909Settings};
 use cowbell808::{Cowbell808, Cowbell808Settings};
 use cymbal::{Cymbal, CymbalSettings};
+use cymbal808::{Cymbal808, Cymbal808Settings};
 use fm::{Fm, FmSettings};
 use fm6::{Fm6, Fm6Settings};
 use folded::{Folded, FoldedSettings};
@@ -68,6 +71,7 @@ use rain::{Rain, RainSettings};
 use sample::{Sample, SampleSettings};
 use skin::{Skin, SkinSettings};
 use snare::{Snare, SnareSettings};
+use snare808::{Snare808, Snare808Settings};
 use snare909::{Snare909, Snare909Settings};
 use stack::{Stack, StackSettings};
 use string_machine::{StringMachine, StringMachineSettings};
@@ -80,7 +84,7 @@ use wind::{Wind, WindSettings};
 pub const MOST_NOTES: u32 = 16;
 
 /// Every instrument that plays notes by itself.
-pub const NAMES: [&str; 62] = [
+pub const NAMES: [&str; 70] = [
     "acoustic-guitar",
     "arp",
     "bass-303",
@@ -88,11 +92,15 @@ pub const NAMES: [&str; 62] = [
     "bass808",
     "blown",
     "bowed",
+    "clap808",
     "clap909",
+    "claves808",
     "clavinet",
     "conga",
+    "conga808",
     "cowbell808",
     "crash",
+    "cymbal808",
     "donk",
     "dx7-lead",
     "flugelhorn",
@@ -114,6 +122,7 @@ pub const NAMES: [&str; 62] = [
     "kick909",
     "kickHardcore",
     "kickHardstyle",
+    "maracas808",
     "noise",
     "pad",
     "piano",
@@ -123,9 +132,11 @@ pub const NAMES: [&str; 62] = [
     "rhodes",
     "ride",
     "rimshot",
+    "rimshot808",
     "sax",
     "shaker",
     "snare",
+    "snare808",
     "snare909",
     "stab",
     "stringmachine",
@@ -137,6 +148,7 @@ pub const NAMES: [&str; 62] = [
     "tambourine",
     "theremin",
     "tom",
+    "tom808",
     "trombone",
     "trumpet",
     "wavetable",
@@ -192,14 +204,17 @@ pub enum Instrument {
     Kick808(Kick808Settings),
     Kick909(Kick909Settings),
     Snare(SnareSettings),
+    Snare808(Snare808Settings),
     Snare909(Snare909Settings),
+    /// Also that of the TR-808, which makes it in the same way.
     Clap909(Clap909Settings),
     Cowbell808(Cowbell808Settings),
     Hihat(HihatSettings),
     Hihat808(Hihat808Settings),
-    /// Hats of the TR-909, crash, ride, shaker and tambourine.
+    /// Hats of the TR-909, crash, ride, shaker, maracas and tambourine.
     Cymbal(CymbalSettings),
-    /// Tom, conga and rimshot.
+    Cymbal808(Cymbal808Settings),
+    /// Tom, conga, rimshot and claves.
     Skin(SkinSettings),
     Synth(SynthSettings),
     Bass303(Bass303Settings),
@@ -249,8 +264,11 @@ impl Instrument {
             "kick808" => Ok(Self::Kick808(Kick808Settings::machine(params))),
             "kickHardstyle" => Ok(Self::Kick808(Kick808Settings::hardstyle(params))),
             "kickHardcore" => Ok(Self::Kick808(Kick808Settings::hardcore(params))),
+            "snare808" => Ok(Self::Snare808(Snare808Settings::read(params))),
             "snare909" => Ok(Self::Snare909(Snare909Settings::read(params))),
+            "clap808" => Ok(Self::Clap909(Clap909Settings::older(params))),
             "clap909" => Ok(Self::Clap909(Clap909Settings::read(params))),
+            "cymbal808" => Ok(Self::Cymbal808(Cymbal808Settings::read(params))),
             "cowbell808" => Ok(Self::Cowbell808(Cowbell808Settings::read(params))),
             "arp" => Ok(Self::Synth(SynthSettings::arp(params))),
             "subsynth" => Ok(Self::Stack(StackSettings::subsynth(params))),
@@ -298,7 +316,7 @@ impl Instrument {
         match self {
             Self::Kick(_) => 0.85,
             Self::Kick808(_) | Self::Kick909(_) => 0.9,
-            Self::Snare(_) | Self::Snare909(_) | Self::Clap909(_) => 0.5,
+            Self::Snare(_) | Self::Snare808(_) | Self::Snare909(_) | Self::Clap909(_) => 0.5,
             Self::Hihat(_)
             | Self::Synth(_)
             | Self::Stack(_)
@@ -318,6 +336,7 @@ impl Instrument {
             Self::Organ => 0.22,
             Self::Hihat808(_)
             | Self::Cymbal(_)
+            | Self::Cymbal808(_)
             | Self::Skin(_)
             | Self::Bass303(_)
             | Self::Bass808(_)
@@ -373,6 +392,7 @@ impl Instrument {
             Self::Kick808(settings) => Some(settings.end_hz),
             Self::Kick909(settings) => Some(settings.end_hz),
             Self::Snare(_) => Some(snare::PITCH),
+            Self::Snare808(_) => Some(snare808::PITCH),
             Self::Snare909(_) => Some(snare909::PITCH),
             Self::Cowbell808(_) => Some(cowbell808::PITCH),
             Self::Skin(settings) => Some(settings.pitch()),
@@ -380,6 +400,7 @@ impl Instrument {
             | Self::Hihat(_)
             | Self::Hihat808(_)
             | Self::Cymbal(_)
+            | Self::Cymbal808(_)
             | Self::Sample(_) => Some(MIDDLE_C),
             _ => None,
         }
@@ -470,6 +491,7 @@ impl Instrument {
         Some(match self {
             Self::Kick(settings) => Voice::Kick(Kick::start(*settings)),
             Self::Kick808(settings) => Voice::Kick808(Kick808::start(*settings)),
+            Self::Snare808(settings) => Voice::Snare808(Snare808::start(*settings, note.seed)),
             Self::Snare909(settings) => Voice::Snare909(Snare909::start(*settings, note.seed)),
             Self::Clap909(settings) => Voice::Clap909(Clap909::start(*settings, note.seed)),
             Self::Cowbell808(settings) => Voice::Cowbell808(Cowbell808::start(*settings)),
@@ -497,6 +519,7 @@ impl Instrument {
             Self::Hihat(settings) => Voice::Hihat(Hihat::start(*settings, note.seed)),
             Self::Hihat808(settings) => Voice::Hihat808(Hihat808::start(*settings)),
             Self::Cymbal(settings) => Voice::Cymbal(Cymbal::start(*settings, note.seed)),
+            Self::Cymbal808(settings) => Voice::Cymbal808(Cymbal808::start(*settings)),
             Self::Skin(settings) => Voice::Skin(Skin::start(*settings, note.seed)),
             Self::Synth(settings) | Self::Sax(settings) => {
                 Voice::Synth(Synth::start(*settings, note))
@@ -516,6 +539,7 @@ pub enum Voice {
     Kick(Kick),
     Kick808(Kick808),
     Kick909(Kick909),
+    Snare808(Snare808),
     Snare909(Snare909),
     Clap909(Clap909),
     Cowbell808(Cowbell808),
@@ -540,6 +564,7 @@ pub enum Voice {
     Hihat(Hihat),
     Hihat808(Hihat808),
     Cymbal(Cymbal),
+    Cymbal808(Cymbal808),
     Skin(Skin),
     Synth(Synth),
     Bass303(Bass303),
@@ -557,6 +582,7 @@ impl Voice {
         match self {
             Self::Kick(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
             Self::Kick808(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
+            Self::Snare808(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
             Self::Snare909(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
             Self::Clap909(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
             Self::Cowbell808(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
@@ -609,6 +635,7 @@ impl Voice {
             Self::Hihat(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
             Self::Hihat808(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
             Self::Cymbal(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
+            Self::Cymbal808(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
             Self::Skin(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
             Self::Synth(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
             Self::Bass303(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
@@ -646,12 +673,14 @@ impl Voice {
             | Self::Kick808(_)
             | Self::Kick909(_)
             | Self::Snare(_)
+            | Self::Snare808(_)
             | Self::Snare909(_)
             | Self::Clap909(_)
             | Self::Cowbell808(_)
             | Self::Hihat(_)
             | Self::Hihat808(_)
             | Self::Cymbal(_)
+            | Self::Cymbal808(_)
             | Self::Skin(_) => {}
         }
     }
@@ -911,70 +940,7 @@ mod tests {
     fn a_note_that_has_gone_silent_stops() {
         const RATE: u32 = 8_000;
         let short = json!({ "decay": 0.05, "envelope": { "attack": 0.01, "decay": 0.05, "sustain": 0.5, "release": 0.05 } });
-        for name in [
-            "kick",
-            "kick808",
-            "kickHardstyle",
-            "kickHardcore",
-            "kick909",
-            "snare",
-            "snare909",
-            "clap909",
-            "cowbell808",
-            "hihat",
-            "hihat808",
-            "hihatopen808",
-            "hihat909",
-            "hihatopen909",
-            "crash",
-            "ride",
-            "shaker",
-            "tambourine",
-            "tom",
-            "conga",
-            "rimshot",
-            "synth",
-            "arp",
-            "subsynth",
-            "supersaw",
-            "pad",
-            "wobble",
-            "stab",
-            "stringmachine",
-            "wavetable",
-            "bass-303",
-            "sax",
-            "theremin",
-            "trumpet",
-            "trombone",
-            "french-horn",
-            "flugelhorn",
-            "bowed",
-            "blown",
-            "rain",
-            "wind",
-            "swarm",
-            "folded",
-            "fmsynth",
-            "rhodes",
-            "wurlitzer",
-            "dx7-lead",
-            "fm6",
-            "donk",
-            "reese",
-            "bass808",
-            "noise",
-            "hoover",
-            "synclead",
-            "piano",
-            "pluck",
-            "karplus",
-            "guitar",
-            "acoustic-guitar",
-            "bass-guitar",
-            "clavinet",
-            "hammond",
-        ] {
+        for name in NAMES.iter().copied() {
             let note = Note {
                 frequency: Some(220.0),
                 bend: 1.0,
@@ -1020,6 +986,7 @@ mod tests {
             "ride",
             "tambourine",
             "shaker",
+            "maracas808",
         ] {
             let settings = json!({ "decay": 60, "open": true });
             let heard = |rate: f32, pitch: f32| -> Vec<f32> {
