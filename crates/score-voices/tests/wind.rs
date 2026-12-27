@@ -142,7 +142,7 @@ fn without_gusts_it_is_steady_and_with_them_it_swells() {
     assert!(usual > 1.5 && all > 1.6 * usual, "{usual} {all}");
 }
 
-/// Seven recordings of wind go up and down by 2.4 to 10 dB, and half of that is mostly forgotten after 1 to 6 seconds.
+/// Eight recordings of wind go up and down by 2.4 to 10 dB, and half of that is mostly forgotten after 1 to 6 seconds.
 #[test]
 fn gusts_are_as_strong_and_as_long_as_those_of_real_wind() {
     let of = |gusts: f32| {

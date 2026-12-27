@@ -85,6 +85,18 @@ The brass and electric pianos are formulas with numbers fitted to recordings:
 - **Electric pianos** use the field of a small magnet. Six other formulas were tried, some with more settings, and none was clearly better on keys it had not been fitted to. The numbers come from [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d) by Jeff Learman and the [Wurlitzer EP200](https://github.com/sfzinstruments/GregSullivan.E-Pianos) by Greg Sullivan, both CC BY. No sound of theirs is in this repository.
 - **The clavinet** has the missing overtones its pickup causes, after [a study of the instrument](https://aaltodoc.aalto.fi/items/55f52afb-f5f2-43d4-8c18-617bef3e9eba). The acoustic guitar fades as slowly as the Iowa recordings. The other strings, the organ and the synths follow no recording.
 
+The finished sounds were then compared with 22 recorded notes that no number was fitted to. This is how far their overtones are from the recording on average. "Earlier" is the first version of these instruments, a filtered wave or two FM sines. The last column compares two recordings of the same note: two takes on the trumpet, a loud and a softer hit on the pianos.
+
+| | Earlier | Now | Two recordings |
+|---|---|---|---|
+| Trumpet, 4 notes | 4.7 dB | 1.6 dB | 1.0 dB |
+| Trombone, 4 notes | 5.4 dB | 2.9 dB | |
+| French horn, 5 notes | 6.6 dB | 3.3 dB | |
+| Rhodes, 5 notes | 9.8 dB | 7.5 dB | 5.8 dB |
+| Wurlitzer, 4 notes | 12.9 dB | 6.7 dB | 5.7 dB |
+
+One of the 22 got worse, the G below middle C on the Rhodes: on the recorded piano that bar sits differently from its neighbours. This compares held notes and how they fade, not the first milliseconds.
+
 ### Six operators
 
 `fm6` is built like a DX7, but is no copy of one:
@@ -178,17 +190,7 @@ With the pitch, `whistle` and `brightness` that fit best, how loud each octave f
 
 `fold` can move, with `index`: the movement is multiplied with the number of radians. The knob `index` does the same.
 
-The finished sounds were then compared with 22 recorded notes that no number was fitted to. This is how far their overtones are from the recording on average. "Earlier" is the first version of these instruments, a filtered wave or two FM sines. The last column compares two recordings of the same note: two takes on the trumpet, a loud and a softer hit on the pianos.
-
-| | Earlier | Now | Two recordings |
-|---|---|---|---|
-| Trumpet, 4 notes | 4.7 dB | 1.6 dB | 1.0 dB |
-| Trombone, 4 notes | 5.4 dB | 2.9 dB | |
-| French horn, 5 notes | 6.6 dB | 3.3 dB | |
-| Rhodes, 5 notes | 9.8 dB | 7.5 dB | 5.8 dB |
-| Wurlitzer, 4 notes | 12.9 dB | 6.7 dB | 5.7 dB |
-
-One of the 22 got worse, the G below middle C on the Rhodes: on the recorded piano that bar sits differently from its neighbours. This compares held notes and how they fade, not the first milliseconds.
+### All instruments
 
 `tests/engine/instruments.rs` holds every instrument with a pitch to the same rules: it plays in tune, ends, brings no false low tones on high notes, and is about as loud as the others.
 
