@@ -136,7 +136,7 @@ A note played harder is brighter on the FM instruments: `touch` is the power of 
 
 `wind` is noise through one band, the usual way to make the whistle of wind past an edge. It follows no recording.
 
-- **`whistle` is how narrow the band is**, from a rush of air to nearly a tone at the pitch of the note. A narrow or low band lets less noise through. How much less follows from the formula of the filter, and is made up for, so the wind is within 3 dB as loud at every pitch, width and sample rate.
+- **`whistle` is how narrow the band is**, from a rush of air to nearly a tone at the pitch of the note. A narrow or low band lets less noise through. How much less follows from the formula of the filter, and is made up for, so the wind stays within 3 dB as loud, tested from 110 to 1,760 Hz and from 8,000 to 192,000 samples a second.
 - **`gusts` is how far the wind swells.** A stronger gust is louder and also higher, up to an octave above and below the note with `gusts` at 1. At 0 the wind is steady and stays at its pitch. With gusts it is about as loud on the whole.
 - **`speed` is how soon the next gust comes**: one in 10 seconds at 0, one in about 2 seconds as usual, and 4 a second at 1. Each has smaller ones in it, about three times as fast.
 - **All chance comes from the seed of the note.** Every note starts at its own pitch and has gusts of its own, so the notes of a chord swell one after the other. They are counted in seconds, so they come at the same time at every sample rate.
