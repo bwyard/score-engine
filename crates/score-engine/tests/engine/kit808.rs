@@ -457,3 +457,16 @@ fn a_part_of_the_kit_without_noise_is_always_the_same_and_the_rest_never() {
         assert!(twice(name) > 0.02, "{name}");
     }
 }
+
+/// What has no pitch of its own is recorded at middle C, so the C above it is an octave up.
+#[test]
+fn a_part_without_a_pitch_counts_from_middle_c() {
+    for name in ["clap808", "maracas808", "cymbal808"] {
+        let heard = |note: Value| sound(track("a", name, json!({}), json!([note])), 0.5);
+        let asked = heard(json!({ "beat": 0, "frequency": 523.251_1 }));
+        let moved = heard(json!({ "beat": 0, "pitch": 12 }));
+        let apart = asked.iter().zip(&moved).map(|(a, b)| (a - b).abs());
+        assert!(apart.fold(0.0, f32::max) < 0.01 * peak(&moved), "{name}");
+        assert_ne!(asked, heard(json!({ "beat": 0 })), "{name}");
+    }
+}

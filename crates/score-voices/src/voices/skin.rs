@@ -122,7 +122,6 @@ static RIMSHOT808: Drum = Drum {
     pressed: 0.8,
 };
 static CLAVES808: Drum = Drum {
-    pitch_from: 0.0,
     bend: 3.0,
     ..ringing(2_422.0, 0.8, 0.036)
 };

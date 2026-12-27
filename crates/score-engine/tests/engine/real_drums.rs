@@ -471,9 +471,11 @@ fn a_drum_that_is_tuned_too_high_brings_no_false_tones() {
         ("conga808", 19_900),
         ("rimshot808", 20_000),
         ("claves808", 19_900),
+        ("snare808", 19_900),
     ] {
         let settings = match name {
             "rimshot" | "rimshot808" | "claves808" => json!({ "decay": 0.5 }),
+            "snare808" => json!({ "decay": 1, "snappy": 0 }),
             _ => json!({ "decay": 0.5, "pitchFrom": 0 }),
         };
         let note = json!([{ "beat": 0, "frequency": frequency }]);
