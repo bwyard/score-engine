@@ -436,6 +436,35 @@ fn there_are_no_false_tones_however_high_it_is() {
     }
 }
 
+/// Of a marimba the third tone would come back at 1,000 Hz here, and the others elsewhere.
+#[test]
+fn a_tone_that_does_not_fit_is_left_out() {
+    let settings = [("hardness", 1.0), ("ring", 1.0)];
+    let mut note = press(&set("marimba", &settings), 900.0, 1.0, 1, 8_000.0);
+    let sound = hear(&mut note, 8_000.0, 0.5);
+    let own = at(&sound, 8_000.0, 900.0, 0.0, 0.2);
+    for hz in (50..80_u16).map(|n| 50.0 * f32::from(n)) {
+        let level = at(&sound, 8_000.0, hz, 0.0, 0.2);
+        // Its second tone would be at 3,600 Hz, where they end.
+        assert!(level < own - 50.0, "{hz}: {}", level - own);
+    }
+    assert!(at(&sound, 8_000.0, 1_000.0, 0.0, 0.2) < own - 50.0);
+}
+
+#[test]
+fn a_tone_gets_softer_over_the_last_fifth_below_the_highest() {
+    let level = |share: f32| {
+        let rate = 1_000.0 / 0.45 / share;
+        let mut note = press(&set("vibraphone", &[]), 1_000.0, 1.0, 1, rate);
+        at(&hear(&mut note, rate, 0.3), rate, 1_000.0, 0.0, 0.2)
+    };
+    let usual = level(0.5);
+    for (share, wanted) in [(0.8, 0.0), (0.9, -6.02), (0.95, -12.04)] {
+        let apart = level(share) - usual;
+        assert!((apart - wanted).abs() < 0.2, "{share}: {apart}");
+    }
+}
+
 /// Moves to another pitch without a click, and is as far through its fade as it was.
 #[test]
 fn a_bent_note_is_on_its_new_pitch() {

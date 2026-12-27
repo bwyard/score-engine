@@ -288,3 +288,26 @@ impl Mallet {
         self.ready.get(place).copied()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the textbooks have for a bar with free ends: where it rests, in lengths from its middle.
+    #[test]
+    fn a_free_bar_swings_most_at_its_ends_and_rests_where_it_should() {
+        for (n, rests) in [
+            (1, &[0.2758][..]),
+            (2, &[0.0, 0.3679]),
+            (3, &[0.1442, 0.4056]),
+            (4, &[0.0, 0.2235, 0.4265]),
+        ] {
+            assert!((swing(n, 0.5) - 1.0).abs() < 1e-3, "{n}: {}", swing(n, 0.5));
+            for place in rests {
+                assert!(swing(n, *place) < 5e-3, "{n}: {}", swing(n, *place));
+            }
+        }
+        assert!((swing(1, 0.0) - 0.6078).abs() < 1e-3, "{}", swing(1, 0.0));
+        assert!((swing(3, 0.0) - 0.7113).abs() < 1e-3, "{}", swing(3, 0.0));
+    }
+}
