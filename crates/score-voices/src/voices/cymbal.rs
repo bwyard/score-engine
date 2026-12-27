@@ -2,7 +2,7 @@
 
 use super::hihat::{Band, DETUNE};
 use super::line::{EVERY, Line};
-use super::strike::{Strike, fall};
+use super::strike::{Strike, decay, fall};
 use super::{most, tuned, white_noise};
 use crate::convert::approximate;
 use crate::motion::Motion;
@@ -184,7 +184,7 @@ impl CymbalSettings {
         Some(Self {
             metal,
             fade: Strike {
-                length: params.seconds_or("decay", metal.fade.length),
+                length: decay(params, metal.fade.length),
                 ..metal.fade
             },
             tones: 2.0 * bell * metal.level,

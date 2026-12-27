@@ -1,4 +1,4 @@
-use super::strike::{CURVED, Strike, fall};
+use super::strike::{CURVED, Strike, decay, fall};
 use super::tuned;
 use crate::convert::approximate;
 use crate::motion::Motion;
@@ -31,7 +31,7 @@ impl KickSettings {
             level: Strike {
                 attack: 0.001,
                 hold: 0.15,
-                length: params.seconds_or("decay", drop_seconds + TAIL),
+                length: decay(params, drop_seconds + TAIL),
                 bend: CURVED,
             },
         }

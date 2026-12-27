@@ -1,7 +1,7 @@
 //! Effects that move by themselves. Where they are is a function of the time alone, so nothing can drift.
 
 use crate::bar::pan;
-use crate::convert::{exact, narrow};
+use crate::convert::narrow;
 use crate::params::Params;
 use prime_osc::{lfo_sine, lfo_triangle};
 use score_effects::{ChorusSettings, FlangerSettings, PhaserSettings, RotarySettings};
@@ -11,13 +11,14 @@ const FASTEST: f32 = 50.0;
 /// A moment of the song.
 #[derive(Clone, Copy, Debug)]
 pub struct Time {
-    pub sample: u64,
+    /// Since the start of the song.
+    pub samples: f64,
     pub sample_rate: f32,
 }
 
 impl Time {
     pub fn seconds(self) -> f64 {
-        exact(self.sample) / f64::from(self.sample_rate)
+        self.samples / f64::from(self.sample_rate)
     }
 
     /// Turns so far, without the whole ones.
@@ -113,9 +114,9 @@ mod tests {
         read(Params::new(params.as_object().expect("settings")))
     }
 
-    fn time(sample: u64) -> Time {
+    fn time(samples: u32) -> Time {
         Time {
-            sample,
+            samples: samples.into(),
             sample_rate: RATE,
         }
     }

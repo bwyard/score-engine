@@ -14,7 +14,7 @@ It is early: version 0.x, used from this repository, and not on crates.io.
 | `score-samples` | Reads WAV, AIFF, FLAC, MP3 and Ogg Vorbis |
 | `score-device` | Sends the sound to the speakers or to a WAV file |
 
-The same input gives the same sound, bit for bit. Nothing on the audio thread allocates memory or waits.
+The same input gives the same sound, bit for bit on the same computer. Another one may round the last digits differently. Nothing on the audio thread allocates memory or waits.
 
 ## Using it
 
@@ -53,7 +53,7 @@ No `unsafe`, no panics, no unchecked indexing, no silent number conversions, no 
 |---|---|---|
 | `tests/audio_thread.rs` | `unsafe` | The only way to count allocations |
 | `src/convert.rs` | Number conversions that can lose something | Sound needs them. All of them are here, each with its reason |
-| `Effect::step`, `Slot::advance`, `Slot::fill`, `Slot::give`, `Sounding::advance`, `Voice::advance`, `Engine::fill`, `Player::fill` | Change memory in place | Copying every track and note for every sample costs too much. Each instrument still takes its state and returns the next |
+| `Effect::step`, `Slot::advance`, `Slot::fill`, `Slot::give`, `Sounding::advance`, `Voice::advance`, `Engine::fill`, `Player::fill` | Change memory in place | Copying every track and note for every sample costs too much. The larger instruments do so too. The others take their state and return the next |
 | Tests and examples | `unwrap`, `expect`, `panic`, indexing, exact comparisons | A failure there is a failed test |
 
 ## License

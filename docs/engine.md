@@ -270,7 +270,7 @@ The original's kicks fell in a straight line from 65 or 80 Hz, and almost all of
 
 The hats, crash, ride, tom and rimshot follow a TR-909, and the conga a TR-808. The shaker and tambourine follow the middle of several machines. The hats and cymbals of a TR-909 are recordings themselves, so noise and a few tones come close to their balance and length, and not to every detail.
 
-**Fades are curves.** A decay or release falls fast at first and then levels out, as in analogue synths, and ends exactly when the song says. The 303's filter moves by equal intervals instead of equal numbers of Hz, because that is how pitch is heard.
+**Fades are curves.** A decay or release falls fast at first and then levels out, as in analogue synths, and ends exactly when the song says. A drum that is all in one fade lasts at least 5 ms, or nobody would hear it. The 303's filter moves by equal intervals instead of equal numbers of Hz, because that is how pitch is heard.
 
 Low-pass and high-pass resonance is in decibels, as in Web Audio. Band-pass resonance is a plain ratio.
 
@@ -368,7 +368,7 @@ All of these work in the order the song lists them. A track's volume comes after
 | `compressor` | Louder than `threshold` gets turned down by `ratio`. Both sides together, so the sound stays in its place. `makeup` turns the result up |
 | `limiter` | Turns down the moment the ceiling would be passed. No sample passes a ceiling that stands still. One that is turned down is within 1 dB after a fifth of a second, and until then nothing passes the older one. Adds no delay. Between samples the wave can be 2 to 5 dB higher |
 | `gate` | Turns down what is quieter than `threshold` |
-| `chorus`, `flanger`, `phaser`, `autopan` | Go back and forth with the time in the song, so they are the same every time |
+| `chorus`, `flanger`, `phaser`, `autopan` | Go back and forth with the time in the song, so they are the same every time, also in a song that starts in the middle. After a change of tempo such a start can be off, as it takes every bar before it to be as long |
 | `rotary` | The turning speaker of an electric organ. Above 800 Hz a horn turns, and its pitch bends by up to 40 cents while its mouth comes closer and goes away: `arm × turns × 2π / speed of sound`. Below that a drum only gets louder and softer. `speed` goes from 48 turns of the horn a minute to 400, and of the drum from 40 to 340. The arm of 19 cm is chosen. In a song another speed is there at once. By hand the horn takes about a second and the drum five. Around 800 Hz, where both are heard, it is up to 3 dB softer. The echoes inside the cabinet are missing |
 | `reverb` | Eight echoes that feed each other (a feedback delay network). `decay` is the time until it is 60 dB quieter |
 | `stereo-widener` | Makes the difference between the sides larger, and adds one to a sound that has none. In mono nothing changes |

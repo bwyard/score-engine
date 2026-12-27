@@ -32,6 +32,8 @@ const MASTER_LEVEL: f32 = 0.72;
 #[derive(Clone, Copy, Debug)]
 struct Now {
     sample: u64,
+    /// Samples of the song before the first one that was played.
+    origin: f64,
     sample_rate: f32,
 }
 
@@ -540,6 +542,7 @@ impl Slot {
     ) -> Frame {
         let Now {
             sample,
+            origin,
             sample_rate,
         } = now;
         let most = 1.0 / (LEVEL_SECONDS * sample_rate);
@@ -579,7 +582,7 @@ impl Slot {
             frame,
             effects::Moment {
                 time: Time {
-                    sample,
+                    samples: origin + exact(sample),
                     sample_rate,
                 },
                 filter: motion.filter * self.touch.filter,
@@ -608,6 +611,8 @@ pub struct Engine {
     /// How often the bar has been played before, because the next one was late.
     repeats: u32,
     sample: u64,
+    /// Where in the song the first bar begins, in samples. It takes the bars before it to be as long, as its notes do.
+    origin: f64,
     /// Exact start of the bar in samples, which is rarely a whole number.
     bar_start: f64,
     next_event: usize,
@@ -629,6 +634,7 @@ impl Engine {
         Self {
             sample_rate: approximate(sample_rate),
             number: bar.number,
+            origin: exact(bar.number) * bar.length,
             bar,
             repeats: 0,
             sample: 0,
@@ -690,6 +696,7 @@ impl Engine {
     fn now(&self) -> Now {
         Now {
             sample: self.sample,
+            origin: self.origin,
             sample_rate: self.sample_rate,
         }
     }

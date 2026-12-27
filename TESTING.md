@@ -7,15 +7,15 @@ Every change starts with a test that fails. A bug fix keeps the test that showed
 | Risk | Caught by |
 |---|---|
 | A sample that hurts: too loud, or not a number | `properties.rs` plays random plans with absurd numbers. The `plan` fuzz target plays random text |
-| The same song sounds different the second time | `thesis.rs`, `properties.rs` |
+| The same song sounds different the second time, or when it starts in the middle | `thesis.rs`, `properties.rs` |
 | A dropout, because the audio thread waited for memory | `audio_thread.rs` counts allocations while playing |
 | A dropout, because the engine is too slow | `cargo run --release -p score-engine --example load`. By hand, see below |
 | A click after an edit | `bars.rs`, `effects.rs` |
 | An instrument or effect that does not do what its settings say | `voices.rs`, `basic_voices.rs`, `effects.rs`, and the tests in each file of `src/effects` |
-| A note played by hand that clicks, hurts, never ends or is lost | `crates/score-voices/src/live/tests.rs` plays every instrument, turns every knob to its ends and makes calls in random order. `stack.rs` in the same crate plays them all on a small stack, and `audio_thread.rs` counts allocations |
+| A note played by hand that clicks, hurts, never ends or is lost | `crates/score-voices/tests/voices/every.rs` plays every instrument with every setting. `crates/score-voices/src/live/tests.rs` turns every knob to its ends and makes calls in random order. `stack.rs` in the same crate plays them all on a small stack, and `audio_thread.rs` counts allocations |
 | Many notes played by hand: one that is stuck, a click when one makes room for another, a sum that is too loud | `crates/score-voices/src/live/notes/tests.rs` presses, lets go and turns in random order, in blocks of random size |
 | Sound that gets lost, doubled or late on its way through a bus | `buses.rs` |
-| A drum that no longer sounds like its machine | `real_drums.rs` compares it with numbers measured from recordings |
+| A drum that no longer sounds like its machine | `real_drums.rs` and `kit808.rs` compare it with numbers measured from recordings |
 | An instrument whose tone changes without anybody meaning it | `timbres.rs` compares ten frequency bands of every instrument, from the front of a note to its end, with `fixtures/timbres.json` |
 | A sound file that plays wrong, or is damaged | `files.rs` writes its own files and damages them at random. `samples.rs` plays them through the engine |
 | A setting that does nothing, without a word | `basic_voices.rs`, `effects.rs`, `conduct.rs` |

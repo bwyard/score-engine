@@ -1,4 +1,4 @@
-use super::strike::{RINGS, Strike};
+use super::strike::{RINGS, Strike, decay};
 use super::{most, tuned, white_noise};
 use crate::convert::approximate;
 use crate::motion::Motion;
@@ -33,7 +33,7 @@ impl Snare808Settings {
         let [low_left, high_left] = LEFT;
         let turned = |left: f32, way: f32| left + (1.0 - left) * way.powf(BENT);
         Self {
-            length: params.seconds_or("decay", 0.23),
+            length: decay(params, 0.23),
             tones: [
                 low.1 * turned(low_left, 1.0 - brightness),
                 high.1 * turned(high_left, brightness),

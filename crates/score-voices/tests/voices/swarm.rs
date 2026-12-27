@@ -1,97 +1,10 @@
 //! A swarm, played by hand: how far its saws go and how fast, and what comes out whatever the settings.
 
-#![allow(clippy::unwrap_used, reason = "a failure here is a failed test")]
-#![allow(clippy::indexing_slicing, reason = "the lengths are known")]
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    reason = "small known numbers"
-)]
+use crate::common::{self, RATE, Settings, apart, at, decibels, hear, loudness, peak, press};
+use score_voices::{Instrument, Key, Knobs, LiveNote};
 
-use score_voices::{Frame, Instrument, Key, Knobs, LiveNote, Setting};
-use std::f32::consts::TAU;
-
-const RATE: f32 = 48_000.0;
-const NAME: &str = "swarm";
-const SETTINGS: [&str; 3] = ["spread", "speed", "brightness"];
-
-fn set(settings: &[(&str, f32)]) -> Instrument {
-    let all: Vec<(&str, Setting)> = settings
-        .iter()
-        .map(|(name, value)| (*name, (*value).into()))
-        .collect();
-    Instrument::named(NAME, &all).unwrap()
-}
-
-/// As it is, and all settings at each of their ends.
-fn ways() -> Vec<(String, Instrument)> {
-    let ends = (0..8_u8).map(|ends| -> Vec<(&str, f32)> {
-        (0..)
-            .zip(SETTINGS)
-            .map(|(place, name)| (name, f32::from(ends >> place & 1)))
-            .collect()
-    });
-    std::iter::once(Vec::new())
-        .chain(ends)
-        .map(|settings| (format!("{settings:?}"), set(&settings)))
-        .collect()
-}
-
-fn press(instrument: &Instrument, hz: f32, seed: u32, rate: f32) -> LiveNote {
-    let key = Key {
-        hz: Some(hz),
-        velocity: 1.0,
-        seed,
-    };
-    LiveNote::start(instrument, key, Knobs::default(), rate)
-}
-
-fn hear(note: &mut LiveNote, count: usize) -> Vec<Frame> {
-    (0..count).map(|_| note.step()).collect()
-}
-
-fn loudness(sound: &[Frame]) -> f32 {
-    let power: f64 = sound.iter().flatten().map(|x| f64::from(x * x)).sum();
-    (power / (2 * sound.len()) as f64).sqrt() as f32
-}
-
-fn peak(sound: &[Frame]) -> f32 {
-    sound
-        .iter()
-        .flatten()
-        .fold(0.0, |most, x| most.max(x.abs()))
-}
-
-/// The level at one pitch on the left. Over a second, or a part of one that whole waves fit in.
-fn at(sound: &[Frame], hz: f32) -> f32 {
-    let step = f64::from(hz) / f64::from(RATE);
-    let [sine, cosine] = (0_u32..)
-        .zip(sound)
-        .fold([0.0_f32; 2], |[s, c], (n, [left, _])| {
-            let turn = (step * f64::from(n)).fract() as f32;
-            let (sine, cosine) = (TAU * turn).sin_cos();
-            [s + left * sine, c + left * cosine]
-        });
-    2.0 * sine.hypot(cosine) / sound.len() as f32
-}
-
-#[test]
-fn it_never_gets_too_loud_and_always_ends() {
-    for (name, instrument) in ways() {
-        for rate in [1_000.0, 44_100.0, 192_000.0] {
-            for hz in [1.0, 27.5, 440.0, 4_186.0, 20_000.0] {
-                let mut note = press(&instrument, hz, 9, rate);
-                let held = hear(&mut note, rate as usize);
-                assert!(held.iter().flatten().all(|x| x.is_finite()));
-                assert!(peak(&held) < 1.0, "{name} {hz} at {rate}: {}", peak(&held));
-                note.release();
-                let after = hear(&mut note, (0.5 * rate) as usize);
-                assert!(note.is_over(), "{name}");
-                assert!(peak(&after) < 1.0);
-            }
-        }
-    }
+fn set(settings: Settings) -> Instrument {
+    common::set("swarm", settings)
 }
 
 /// The part of the sound that is right at the pitch, piece by piece, because the saws are never in step.
@@ -167,19 +80,6 @@ fn brightness_brings_out_the_highs() {
     );
 }
 
-#[test]
-fn a_seed_always_gives_the_same_swarm_and_another_seed_another() {
-    let sound = |seed: u32| hear(&mut press(&set(&[]), 220.0, seed, RATE), 48_000);
-    let one = sound(3);
-    assert!(sound(3).iter().eq(&one));
-    let apart: Vec<Frame> = one
-        .iter()
-        .zip(&sound(4))
-        .map(|(a, b)| [a[0] - b[0], a[1] - b[1]])
-        .collect();
-    assert!(loudness(&apart) > 0.8 * loudness(&one));
-}
-
 /// A knob that is turned gives the sound that the setting or the key gives.
 #[test]
 fn every_knob_does_what_its_setting_does() {
@@ -220,12 +120,7 @@ fn every_knob_does_what_its_setting_does() {
             of(&[("brightness", 0.7)], 220.0, still),
         ),
     ] {
-        let apart: Vec<Frame> = turned
-            .iter()
-            .zip(&wanted)
-            .map(|(a, b)| [a[0] - b[0], a[1] - b[1]])
-            .collect();
-        let far = loudness(&apart) / loudness(&wanted);
+        let far = loudness(&apart(&turned, &wanted)) / loudness(&wanted);
         assert!(far < 0.02, "{name}: {far}");
     }
 }
@@ -239,7 +134,7 @@ fn no_note_is_louder_than_another_by_chance() {
                 .map(|n| {
                     let seed = n.wrapping_mul(2_654_435_761);
                     let sound = hear(&mut press(&swarm, hz, seed, RATE), 24_000);
-                    20.0 * loudness(&sound).log10()
+                    decibels(loudness(&sound))
                 })
                 .collect();
             let mean = levels.iter().sum::<f32>() / 100.0;
@@ -249,15 +144,4 @@ fn no_note_is_louder_than_another_by_chance() {
             assert!(far < most, "spread {spread}, {hz} Hz: {far} dB");
         }
     }
-}
-
-#[test]
-fn it_is_heard_on_both_sides_and_as_loud_on_each() {
-    let sound = hear(&mut press(&set(&[]), 220.0, 1, RATE), 480_000);
-    let side = |side: fn(&Frame) -> f32| {
-        let one: Vec<Frame> = sound.iter().map(|frame| [side(frame); 2]).collect();
-        loudness(&one)
-    };
-    let ratio = side(|frame| frame[0]) / side(|frame| frame[1]);
-    assert!((0.8..1.25).contains(&ratio), "{ratio}");
 }

@@ -3,6 +3,7 @@
 
 use std::env;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, bail};
@@ -36,7 +37,10 @@ pub fn claim(build: &Path, root: &Path) -> anyhow::Result<()> {
              give this one a folder of its own with CARGO_TARGET_DIR, or run `cargo clean` first",
             build.display()
         ),
-        Err(_) => fs::write(&file, root).with_context(|| format!("writing {}", file.display())),
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            fs::write(&file, root).with_context(|| format!("writing {}", file.display()))
+        }
+        Err(error) => Err(error).with_context(|| format!("reading {}", file.display())),
     }
 }
 
@@ -63,6 +67,9 @@ mod tests {
         let results = [&first, &first, &second].map(|root| claim(&build, root));
         fs::remove_file(build.join(OWNER))?;
         let cleaned = claim(&build, &second);
+        // Not a text, so nobody can say whose it is.
+        fs::write(build.join(OWNER), [0xff])?;
+        let unreadable = claim(&build, &second);
         fs::remove_dir_all(&all)?;
 
         let [new, again, other] = results.map(|result| result.err().map(|err| err.to_string()));
@@ -72,6 +79,7 @@ mod tests {
             && !text.contains(r"\?\")
             && !text.contains(r" \")));
         assert!(cleaned.is_ok(), "{cleaned:?}");
+        assert!(unreadable.is_err());
         Ok(())
     }
 }

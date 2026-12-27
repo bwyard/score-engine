@@ -366,6 +366,8 @@ impl LiveNote {
             self.left -= 1.0 / (CUT * self.sample_rate);
         }
         let is_sound = frame.iter().all(|x| x.is_finite());
+        // Silence would hide it from the tests.
+        debug_assert!(is_sound, "a voice made {frame:?}");
         if !goes_on || self.left <= 0.0 || !is_sound {
             self.voice = None;
         }

@@ -1,93 +1,30 @@
 //! A string machine, played by hand: what comes out of it, whatever its settings.
 
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::expect_used,
-    clippy::indexing_slicing,
-    reason = "small known numbers, and a failure here is a failed test"
-)]
+use crate::common::{self, RATE, Settings, blackman_harris, decibels, key, left, loudness, peak};
+use score_voices::{Frame, Instrument, Key, Knobs, LiveNote};
 
-use score_voices::{Instrument, Key, Knobs, LiveNote, Setting};
-use std::f64::consts::TAU;
-
-const RATE: f32 = 48_000.0;
-/// Full level is 1. With notes as loud as this, 4 of them reach it at their very highest.
-const HIGHEST_PEAK: f32 = 0.6;
-
-fn set(settings: &[(&str, f32)]) -> Instrument {
-    let all: Vec<(&str, Setting)> = settings
-        .iter()
-        .map(|(name, value)| (*name, (*value).into()))
-        .collect();
-    Instrument::named("stringmachine", &all).expect("settings it has")
+fn wave(sound: &[f32], hz: f64, rate: f32) -> f64 {
+    common::wave(blackman_harris, sound, 0, hz, rate).0
 }
 
-fn key(n: u8) -> f32 {
-    27.5 * (f32::from(n) / 12.0).exp2()
+fn cents(sound: &[f32], hz: f64, rate: f32) -> f64 {
+    common::cents(blackman_harris, sound, hz, rate)
+}
+
+fn set(settings: Settings) -> Instrument {
+    common::set("stringmachine", settings)
 }
 
 fn press(instrument: &Instrument, hz: f32, rate: f32) -> LiveNote {
-    let key = Key {
-        hz: Some(hz),
-        velocity: 1.0,
-        seed: 7,
-    };
-    LiveNote::start(instrument, key, Knobs::default(), rate)
+    common::press(instrument, hz, 7, rate)
 }
 
-fn hear(note: &mut LiveNote, seconds: f32, rate: f32) -> Vec<[f32; 2]> {
-    (0..(seconds * rate) as usize)
-        .map(|_| note.step())
-        .collect()
+fn hear(note: &mut LiveNote, seconds: f32, rate: f32) -> Vec<Frame> {
+    common::hear(note, (seconds * rate) as usize)
 }
 
-fn left(sound: &[[f32; 2]]) -> Vec<f32> {
-    sound.iter().map(|frame| frame[0]).collect()
-}
-
-fn loudness(sound: &[f32]) -> f32 {
-    (sound.iter().map(|x| x * x).sum::<f32>() / sound.len() as f32).sqrt()
-}
-
-fn decibels(ratio: f32) -> f32 {
-    20.0 * ratio.log10()
-}
-
-fn peak(sound: &[[f32; 2]]) -> f32 {
-    sound
-        .iter()
-        .flatten()
-        .fold(0.0, |most, x| most.max(x.abs()))
-}
-
-/// Height and angle of the wave at `hz`, `from` samples into a sound.
-fn wave(sound: &[f32], from: usize, hz: f64, rate: f32) -> (f64, f64) {
-    let count = sound.len() as f64;
-    let [sine, cosine] = (from..).zip(sound).fold([0.0, 0.0], |[s, c], (n, x)| {
-        let place = TAU * (n - from) as f64 / count;
-        // Blackman and Harris: what is 4 steps away is 92 dB lower.
-        let window = 0.358_75 - 0.488_29 * place.cos() + 0.141_28 * (2.0 * place).cos()
-            - 0.011_68 * (3.0 * place).cos();
-        let (sine, cosine) = (TAU * hz * n as f64 / f64::from(rate)).sin_cos();
-        let x = f64::from(*x) * window;
-        [s + x * sine, c + x * cosine]
-    });
-    (
-        2.0 * sine.hypot(cosine) / count / 0.358_75,
-        cosine.atan2(sine),
-    )
-}
-
-/// Cents that a sound is above `hz`.
-fn cents(sound: &[f32], hz: f64, rate: f32) -> f64 {
-    let apart = ((f64::from(rate) / hz * 12.0) as usize).min(sound.len() / 2);
-    let long = sound.len() - apart;
-    let turned = wave(&sound[apart..], apart, hz, rate).1 - wave(&sound[..long], 0, hz, rate).1;
-    let turned = (turned + TAU / 2.0).rem_euclid(TAU) - TAU / 2.0;
-    1_200.0 * (1.0 + turned / TAU * f64::from(rate) / apart as f64 / hz).log2()
-}
+/// Full level is 1. With notes as loud as this, 4 of them reach it at their very highest.
+const HIGHEST_PEAK: f32 = 0.6;
 
 #[test]
 fn every_key_is_in_tune_at_every_sample_rate() {
@@ -171,7 +108,7 @@ fn each_register_is_a_saw_of_its_own_octave_and_none_is_silence() {
         let mut note = press(&set(&settings), 440.0, RATE);
         hear(&mut note, 0.6, RATE);
         let sound = left(&hear(&mut note, 0.2, RATE));
-        [220.0, 440.0, 880.0].map(|hz| wave(&sound, 0, hz, RATE).0)
+        [220.0, 440.0, 880.0].map(|hz| wave(&sound, hz, RATE))
     };
     let [low, middle, high] = [
         heard(1.0, 0.0, 0.0),
@@ -216,7 +153,7 @@ fn a_brighter_one_has_more_highs() {
         let mut note = press(&set(&settings), 220.0, RATE);
         hear(&mut note, 0.6, RATE);
         let sound = left(&hear(&mut note, 0.2, RATE));
-        decibels((wave(&sound, 0, 6_600.0, RATE).0 / wave(&sound, 0, 220.0, RATE).0) as f32)
+        decibels((wave(&sound, 6_600.0, RATE) / wave(&sound, 220.0, RATE)) as f32)
     });
     assert!(
         highs[0] + 10.0 < highs[1] && highs[1] + 6.0 < highs[2],
@@ -230,7 +167,7 @@ fn a_note_swings_around_nothing() {
         let mut note = press(&set(&[]), key(n), RATE);
         hear(&mut note, 1.0, RATE);
         let sound = hear(&mut note, 0.1 + 25.0 / key(n), RATE);
-        let constant = wave(&left(&sound), 0, 0.0, RATE).0 / 2.0 / f64::from(peak(&sound));
+        let constant = wave(&left(&sound), 0.0, RATE) / 2.0 / f64::from(peak(&sound));
         assert!(constant < 0.01, "{} Hz: {constant}", key(n));
     }
 }
@@ -249,7 +186,7 @@ fn the_brightest_high_notes_bring_few_false_ones() {
         let mut note = press(&bright, hz, rate);
         hear(&mut note, 0.6, rate);
         let sound = left(&hear(&mut note, 0.2, rate));
-        let level = |hz: f64| wave(&sound, 0, hz, rate).0 as f32;
+        let level = |hz: f64| wave(&sound, hz, rate) as f32;
         let hz = f64::from(hz);
         let most = (4..2_000)
             .map(|n| f64::from(n) * 10.0)
@@ -326,7 +263,7 @@ fn a_key_that_is_held_for_minutes_keeps_its_low_end() {
         hear(&mut note, 4.0, RATE);
         let mut low = || {
             let sound = left(&hear(&mut note, 0.5, RATE));
-            decibels(wave(&sound, 0, hz.into(), RATE).0 as f32)
+            decibels(wave(&sound, hz.into(), RATE) as f32)
         };
         let first = low();
         // Half a second each, so the last one is 176 seconds after the first.
