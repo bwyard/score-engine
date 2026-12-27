@@ -336,6 +336,7 @@ fn a_moving_filter_behind_an_instrument_does_not_change_the_instrument_too() {
         "wind",
         "swarm",
         "folded",
+        "mallet",
         "bowed",
         "blown",
         "stringmachine",

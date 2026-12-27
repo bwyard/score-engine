@@ -2137,6 +2137,58 @@
         "usual": 420
       }
     },
+    "mallet": {
+      "envelope.release": {
+        "least": 0,
+        "most": 60,
+        "unit": "s",
+        "usual": 1
+      },
+      "hardness": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.5
+      },
+      "kind": {
+        "choices": [
+          "marimba",
+          "vibraphone",
+          "glockenspiel"
+        ],
+        "usual": "marimba"
+      },
+      "position": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.3
+      },
+      "ring": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.5
+      },
+      "speed": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.6
+      },
+      "touch": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.5
+      },
+      "tremolo": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0
+      }
+    },
     "noise": {
       "envelope.attack": {
         "least": 0,

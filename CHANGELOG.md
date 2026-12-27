@@ -6,6 +6,7 @@
 - `bass-303`: `filterType` `diode`, the filter of a TB-303.
 - `swarm`: eight saws that wander around the pitch.
 - `folded`: a sine that folds back on itself.
+- `mallet`: a struck bar, as a marimba, a vibraphone or a glockenspiel.
 
 ## 0.1.0 (2026-12-26)
 

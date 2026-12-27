@@ -74,6 +74,7 @@ Every instrument of the song language has a voice. Settings follow the original.
 | Noise through a narrow band that gusts make louder and higher, another one left and right | `wind` |
 | Eight saws that each wander around the pitch, spread between left and right | `swarm` |
 | A sine that is pushed so far that it folds back, again and again | `folded` |
+| Up to six tones of a struck bar that each fade at their own pace, fitted to recordings | `mallet` |
 | A bar or reed that swings past a magnet pickup | `rhodes`, `wurlitzer` |
 | A plucked string: 40 overtones that each fade at their own pace, worked out from the age of the note | `pluck`, `karplus`, `guitar`, `acoustic-guitar`, `bass-guitar`, `clavinet` |
 | Sines at the pitches of the drawbars | `hammond` |
@@ -176,7 +177,40 @@ A note played harder is brighter on the FM instruments: `touch` is the power of 
 
 `fold` can move, with `index`: the movement is multiplied with the number of radians. The knob `index` does the same.
 
-The finished sounds were then compared with 22 recorded notes that no number was fitted to. This is how far their overtones are from the recording on average. "Earlier" is the first version of these instruments, a filtered wave or two FM sines. The last column compares two recordings of the same note: two takes on the trumpet, a loud and a softer hit on the pianos.
+### A struck bar
+
+`mallet` is a bar that is hit and left alone. It swings in a few ways at once, and each is a tone that fades at its own pace. The others are far above the pitch, with nothing in between, which is what makes it sound like a bar and not like a string.
+
+- **`kind` is what it is made of.** The pitches, levels and fades are fitted to 24 notes of the [University of Iowa recordings](https://theremin.music.uiowa.edu/MIS.html), which are free to use. No sound of theirs is in this repository.
+
+| `kind` | Tones, next to the pitch | The pitch fades by 60 dB in |
+|---|---|---|
+| `marimba` | 4, 10, 18.3 and 29.5 | 3 seconds at C3, 1.7 at C4 and 0.4 at C6 |
+| `vibraphone` | 4, 10 and 18 | 17 seconds |
+| `glockenspiel` | 3.12, 6.2, 8.03, 9.7 and 14 | 9 seconds at C6 |
+
+- **A marimba and a vibraphone are hollowed out** below, which puts their second and third tone [at 4 and 10 times the pitch](https://hyperphysics.gsu.edu/hbase/Music/xylo.html). A plain bar has them at 2.76 and 5.40. The recorded glockenspiel does not: from one bar to the next its second tone is at 2.5 to 3.3 times the pitch. The numbers here are those of one bar, its C6, and are used for all.
+- **On wood a tone fades by its pitch alone**, whichever way of swinging it comes from. So one formula fits all tones of the marimba. On metal each has a pace of its own.
+- **`hardness` is how hard the mallet is**: a soft one leaves only the pitch. A hard hit does the same as a harder mallet, by `touch`.
+- **`position` goes from the middle of the bar to near its cord.** In the middle the second tone is missing. How far a bar moves at each place is the formula for one that is as thick everywhere.
+- **`ring` is how long it rings**: as on the recordings at 0.5, an eighth of that at 0 and eight times at 1, but never more than a minute. When a note ends, it is damped in `envelope.release`.
+- **`tremolo` is the disc that turns in the tube** below a bar of a vibraphone, once to ten times a second with `speed`. It moves only the pitch, because the tube is not tuned to the other tones. On a real one all discs turn together. Here each note starts with its tube open, so all are as loud.
+- **Every hit misses its place a little**, by the seed of the note, so its second tone differs by up to 3 dB from hit to hit. In the middle of the bar it differs more.
+- **All notes are as loud in their first 0.2 seconds**, from the lowest to the highest, though the high ones of a marimba are gone by then. With a hard mallet or a short `ring` they are softer, by up to 6.5 dB with the usual `ring`, because their front would get too loud.
+
+It was then compared with 14 more notes, to which no number was fitted. This is how far its tones are from them on average, next to the pitch. The last column compares the recording with that of the bar beside it, a semitone up. That is how much real bars differ.
+
+| | Level | Fade | The bar beside it |
+|---|---|---|---|
+| Marimba, 5 notes | 4.6 dB | 1.2 times | 8.7 dB, 1.1 times |
+| Vibraphone, 4 notes | 14.7 dB | 1.5 times | 11.9 dB, 1.8 times |
+| Glockenspiel, 5 notes | 8.6 dB | 1.9 times | 10.6 dB, 1.4 times |
+
+The recorded vibraphone differs most from bar to bar: its third tone is 9 dB above the pitch on one and 37 dB below it on another. The glockenspiel here is brighter than most of the recorded bars, and `hardness` at 0.3 brings its levels to 4.7 dB. The knock of the mallet itself is missing.
+
+No setting of `mallet` can move. Played by hand, it follows the pitch and the level.
+
+The finished brass and electric pianos were compared with 22 recorded notes that no number was fitted to. This is how far their overtones are from the recording on average. "Earlier" is the first version of these instruments, a filtered wave or two FM sines. The last column compares two recordings of the same note: two takes on the trumpet, a loud and a softer hit on the pianos.
 
 | | Earlier | Now | Two recordings |
 |---|---|---|---|
