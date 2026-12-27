@@ -4,6 +4,7 @@
 
 - `wind`: a rush or a whistle of air, in gusts.
 - `bass-303`: `filterType` `diode`, the filter of a TB-303.
+- `Instrument::wave`: one wave of an instrument with its settings, to draw.
 - `rotary`: an effect, the turning speaker of an electric organ.
 - `swarm`: eight saws that wander around the pitch.
 - `folded`: a sine that folds back on itself.
