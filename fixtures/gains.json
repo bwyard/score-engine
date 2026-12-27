@@ -63,5 +63,13 @@
   "flugelhorn": 0.25,
   "arp": 0.25,
   "theremin": 0.17,
+  "snare808": 0.5,
+  "clap808": 0.5,
+  "tom808": 0.7,
+  "conga808": 0.7,
+  "rimshot808": 0.7,
+  "claves808": 0.7,
+  "maracas808": 0.7,
+  "cymbal808": 0.7,
   "bus": 1
 }

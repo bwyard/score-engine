@@ -215,7 +215,12 @@ impl Mallet {
                 now: 0.0,
             };
         }
-        let times = (LEVEL / front.sqrt()).min(MOST / all);
+        // Above the highest pitch there is nothing to make louder.
+        let times = if all > 0.0 {
+            (LEVEL / front.sqrt()).min(MOST / all)
+        } else {
+            0.0
+        };
         for tone in &mut tones {
             tone.struck *= times;
         }
@@ -292,6 +297,23 @@ impl Mallet {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn above_the_highest_pitch_every_tone_is_silent() {
+        let settings = MalletSettings::read(Params::new(&serde_json::Map::new()));
+        let note = Note {
+            frequency: Some(30_000.0),
+            bend: 1.0,
+            velocity: 1.0,
+            gate: 100,
+            seed: 1,
+            accent: false,
+            slide: false,
+            time: 0.0,
+        };
+        let bar = Mallet::start(settings, note);
+        assert!(bar.tones.iter().all(|tone| tone.struck <= 0.0), "{bar:?}");
+    }
 
     /// What the textbooks have for a bar with free ends: where it rests, in lengths from its middle.
     #[test]

@@ -31,6 +31,7 @@ mod effects;
 mod examples;
 mod fm6;
 mod instruments;
+mod kit808;
 mod manners;
 mod movement;
 mod moving_settings;

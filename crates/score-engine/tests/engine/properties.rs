@@ -36,6 +36,14 @@ const INSTRUMENTS: &[&str] = &[
     "tom",
     "conga",
     "rimshot",
+    "snare808",
+    "clap808",
+    "tom808",
+    "conga808",
+    "rimshot808",
+    "claves808",
+    "maracas808",
+    "cymbal808",
     "arp",
     "subsynth",
     "wavetable",
@@ -85,6 +93,8 @@ const EFFECTS: &[&str] = &[
 const SETTINGS: &[&str] = &[
     "Q",
     "bits",
+    "brightness",
+    "snappy",
     "ceiling",
     "damp",
     "depth",
@@ -162,7 +172,7 @@ const GROUPS: &[&str] = &[
 ];
 const WORDS: &[&str] = &[
     "sine", "triangle", "square", "sawtooth", "lowpass", "bandpass", "highpass", "soft", "hard",
-    "foldback", "bell", "half", "",
+    "foldback", "bell", "low", "mid", "high", "half", "",
 ];
 
 /// As loud as a file can be, and different on every frame.

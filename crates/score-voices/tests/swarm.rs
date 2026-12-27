@@ -121,33 +121,36 @@ fn without_spread_every_saw_is_on_the_pitch() {
     assert!(apart < 0.02 * peak(now), "{apart}");
 }
 
-/// How different two moments of a swarm are, each compared at the pitch and around it.
+/// Where the saws are half a second later, next to where they were: 1 if nothing has moved.
 #[test]
 fn speed_is_how_soon_they_go_somewhere_else() {
-    let change = |speed: f32| {
-        let swarm = set(&[("speed", speed), ("spread", 0.5), ("brightness", 0.0)]);
-        let sound = hear(&mut press(&swarm, 440.0, 3, RATE), 480_000);
+    let alike = |speed: f32, seed: u32| {
+        let swarm = set(&[("speed", speed), ("spread", 0.6), ("brightness", 0.0)]);
+        let sound = hear(&mut press(&swarm, 440.0, seed, RATE), 480_000);
         let (pieces, _) = sound[48_000..].as_chunks::<4_800>();
-        // The mean pitch of a piece, from how steep it is.
-        let heights: Vec<f32> = pieces
+        // How much there is at every quarter tone, up to half an octave to either side.
+        let places: Vec<Vec<f32>> = pieces
             .iter()
             .map(|piece| {
-                let edges: Vec<Frame> = piece
-                    .iter()
-                    .zip(piece.iter().skip(1))
-                    .map(|(a, b)| [b[0] - a[0], b[1] - a[1]])
-                    .collect();
-                (loudness(&edges) / loudness(piece)).log2()
+                (-12..=12_i8)
+                    .map(|step| at(piece, 440.0 * (f32::from(step) / 24.0).exp2()))
+                    .collect()
             })
             .collect();
-        let steps = heights
-            .iter()
-            .zip(heights.iter().skip(1))
-            .map(|(a, b)| (a - b).abs());
-        steps.sum::<f32>() / heights.len() as f32
+        let dot = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f32>();
+        let pairs = places.iter().zip(places.iter().skip(5));
+        let sum: f32 = pairs
+            .map(|(a, b)| dot(a, b) / (dot(a, a) * dot(b, b)).sqrt())
+            .sum();
+        sum / (places.len() - 5) as f32
     };
-    let [slow, fast] = [0.0, 0.6].map(change);
-    assert!(fast > 1.2 * slow, "{slow} {fast}");
+    let mean = |speed: f32| (1..=6).map(|seed| alike(speed, seed)).sum::<f32>() / 6.0;
+    // Faster than this they go to several places within a piece, which this cannot tell apart.
+    let [slow, faster, usual] = [0.0, 0.25, 0.5].map(mean);
+    assert!(
+        slow > faster + 0.04 && faster > usual + 0.04,
+        "{slow} {faster} {usual}"
+    );
 }
 
 #[test]
@@ -175,6 +178,77 @@ fn a_seed_always_gives_the_same_swarm_and_another_seed_another() {
         .map(|(a, b)| [a[0] - b[0], a[1] - b[1]])
         .collect();
     assert!(loudness(&apart) > 0.8 * loudness(&one));
+}
+
+/// A knob that is turned gives the sound that the setting or the key gives.
+#[test]
+fn every_knob_does_what_its_setting_does() {
+    let of = |settings: &[(&str, f32)], hz: f32, knobs: Knobs| {
+        let key = Key {
+            hz: Some(hz),
+            velocity: 1.0,
+            seed: 5,
+        };
+        hear(
+            &mut LiveNote::start(&set(settings), key, knobs, RATE),
+            24_000,
+        )
+    };
+    let still = Knobs::default();
+    let pitch = Knobs {
+        pitch: 12.0,
+        ..still
+    };
+    let detune = Knobs {
+        detune: 2.0,
+        ..still
+    };
+    let filter = Knobs {
+        filter: 3.0,
+        ..still
+    };
+    for (name, turned, wanted) in [
+        ("pitch", of(&[], 220.0, pitch), of(&[], 440.0, still)),
+        (
+            "detune",
+            of(&[("spread", 0.3)], 220.0, detune),
+            of(&[("spread", 0.6)], 220.0, still),
+        ),
+        (
+            "filter",
+            of(&[("brightness", 0.2)], 220.0, filter),
+            of(&[("brightness", 0.7)], 220.0, still),
+        ),
+    ] {
+        let apart: Vec<Frame> = turned
+            .iter()
+            .zip(&wanted)
+            .map(|(a, b)| [a[0] - b[0], a[1] - b[1]])
+            .collect();
+        let far = loudness(&apart) / loudness(&wanted);
+        assert!(far < 0.02, "{name}: {far}");
+    }
+}
+
+#[test]
+fn no_note_is_louder_than_another_by_chance() {
+    for (spread, most) in [(0.0, 0.1), (0.35, 4.0)] {
+        for hz in [55.0, 440.0] {
+            let swarm = set(&[("spread", spread)]);
+            let levels: Vec<f32> = (0..100_u32)
+                .map(|n| {
+                    let seed = n.wrapping_mul(2_654_435_761);
+                    let sound = hear(&mut press(&swarm, hz, seed, RATE), 24_000);
+                    20.0 * loudness(&sound).log10()
+                })
+                .collect();
+            let mean = levels.iter().sum::<f32>() / 100.0;
+            let far = levels
+                .iter()
+                .fold(0.0_f32, |far, x| far.max((x - mean).abs()));
+            assert!(far < most, "spread {spread}, {hz} Hz: {far} dB");
+        }
+    }
 }
 
 #[test]

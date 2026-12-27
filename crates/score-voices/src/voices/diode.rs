@@ -103,6 +103,20 @@ mod tests {
         }
     }
 
+    /// Up there the sample rate bends the pitches, the cutoff's too.
+    #[test]
+    fn it_is_the_same_filter_close_to_the_highest_tone() {
+        let bent = |hz: f32| (PI * hz / RATE).tan();
+        let cutoff = 12_000.0;
+        for q in [1.0, 4.0, 16.0] {
+            for hz in [3_000.0, 6_000.0, 12_000.0, 15_000.0] {
+                let wanted = formula(bent(hz) / bent(cutoff), q);
+                let apart = 20.0 * (response(hz, cutoff, q) / wanted).log10();
+                assert!(apart.abs() < 0.2, "{q} at {hz}: {apart} dB");
+            }
+        }
+    }
+
     #[test]
     fn it_ends_up_taking_away_24_decibels_an_octave() {
         let fall = 20.0 * (response(2_000.0, 50.0, 1.0) / response(1_000.0, 50.0, 1.0)).log10();

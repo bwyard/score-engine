@@ -54,9 +54,9 @@ Every instrument of the song language has a voice. Settings follow the original.
 
 | How it is made | Instruments |
 |---|---|
-| Fitted to recordings of the machine | `kick808`, `kick909`, `snare909`, `clap909`, `cowbell808`, `hihat808`, `hihatopen808` |
-| Noise through three bands and a few tones that share no key, fitted to recordings | `hihat909`, `hihatopen909`, `crash`, `ride`, `shaker`, `tambourine` |
-| Up to three sines that fall to their pitch, and the noise of the stick, fitted to recordings | `tom`, `conga`, `rimshot` |
+| Fitted to recordings of the machine | `kick808`, `kick909`, `snare909`, `clap909`, `cowbell808`, `hihat808`, `hihatopen808`, `clap808`, `snare808`, `cymbal808` |
+| Noise through three bands and a few tones that share no key, fitted to recordings | `hihat909`, `hihatopen909`, `crash`, `ride`, `shaker`, `tambourine`, `maracas808` |
+| Up to three sines that fall to their pitch, and the noise of the stick, fitted to recordings | `tom`, `conga`, `rimshot`, `tom808`, `conga808`, `rimshot808`, `claves808` |
 | The same sine as the 808 kick, pressed into a distortion | `kickHardstyle`, `kickHardcore` |
 | Curves of our own | `kick`, `snare`, `hihat` |
 | One wave through one filter | `synth`, `arp`, `sax`, `theremin`, `bass-303` |
@@ -85,6 +85,18 @@ The brass and electric pianos are formulas with numbers fitted to recordings:
 - **Brass** follows the curve of Fletcher and Tarnopolsky, ["Blowing pressure, power, and spectrum in trumpet playing"](https://www.phys.unsw.edu.au/music/people/publications/Fletcheretal1999.pdf) (1999): overtones get louder up to a pitch that belongs to the instrument, 1.4 to 1.6 kHz on a trumpet, and quieter above it. The numbers come from the [University of Iowa recordings](https://theremin.music.uiowa.edu/MIS.html). The flugelhorn had no recordings and is a guess between trumpet and horn.
 - **Electric pianos** use the field of a small magnet. Six other formulas were tried, some with more settings, and none was clearly better on keys it had not been fitted to. The numbers come from [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d) by Jeff Learman and the [Wurlitzer EP200](https://github.com/sfzinstruments/GregSullivan.E-Pianos) by Greg Sullivan, both CC BY. No sound of theirs is in this repository.
 - **The clavinet** has the missing overtones its pickup causes, after [a study of the instrument](https://aaltodoc.aalto.fi/items/55f52afb-f5f2-43d4-8c18-617bef3e9eba). The acoustic guitar fades as slowly as the Iowa recordings. The other strings, the organ and the synths follow no recording.
+
+The finished sounds were then compared with 22 recorded notes that no number was fitted to. This is how far their overtones are from the recording on average. "Earlier" is the first version of these instruments, a filtered wave or two FM sines. The last column compares two recordings of the same note: two takes on the trumpet, a loud and a softer hit on the pianos.
+
+| | Earlier | Now | Two recordings |
+|---|---|---|---|
+| Trumpet, 4 notes | 4.7 dB | 1.6 dB | 1.0 dB |
+| Trombone, 4 notes | 5.4 dB | 2.9 dB | |
+| French horn, 5 notes | 6.6 dB | 3.3 dB | |
+| Rhodes, 5 notes | 9.8 dB | 7.5 dB | 5.8 dB |
+| Wurlitzer, 4 notes | 12.9 dB | 6.7 dB | 5.7 dB |
+
+One of the 22 got worse, the G below middle C on the Rhodes: on the recorded piano that bar sits differently from its neighbours. This compares held notes and how they fade, not the first milliseconds.
 
 ### Six operators
 
@@ -146,13 +158,15 @@ A note played harder is brighter on the FM instruments: `touch` is the power of 
 
 ### Wind
 
-`wind` is noise through one band, the usual way to make the whistle of wind past an edge. It follows no recording.
+`wind` is noise through one band, the usual way to make the whistle of wind past an edge. It was compared with eight recordings of real wind, among them a forest, a mast and wires.
 
 - **`whistle` is how narrow the band is**, from a rush of air to nearly a tone at the pitch of the note. A narrow or low band lets less noise through. How much less follows from the formula of the filter, and is made up for, so the wind stays within 3 dB as loud, tested from 110 to 1,760 Hz and from 8,000 to 192,000 samples a second.
-- **`gusts` is how far the wind swells.** A stronger gust is louder and also higher, up to an octave above and below the note with `gusts` at 1. At 0 the wind is steady and stays at its pitch. With gusts it is about as loud on the whole.
-- **`speed` is how soon the next gust comes**: one in 10 seconds at 0, one in about 2 seconds as usual, and 4 a second at 1. Each has smaller ones in it, about three times as fast.
+- **`gusts` is how far the wind swells.** A stronger gust is louder and also higher, up to an octave above and below the note with `gusts` at 1. At 0 the wind is steady and stays at its pitch. With gusts it goes up and down by about 3 dB as usual and by 6 at 1. In the recordings that is 2.4 to 10 dB. A wind with gusts is a few decibels softer on the whole.
+- **`speed` is how soon the next gust comes**: one in 10 seconds at 0, one in 4 seconds as usual, and 4 a second at 1. Each has smaller ones in it, about three times as fast.
 - **All chance comes from the seed of the note.** Every note starts at its own pitch and has gusts of its own, so the notes of a chord swell one after the other. They are counted in seconds, so they come at the same time at every sample rate.
 - **`brightness`** adds the hiss of the air and lets more highs through.
+
+With the pitch, `whistle` and `brightness` that fit best, how loud each octave from 125 Hz to 8 kHz is differs by 1.5 to 2.9 dB from the recordings. Two halves of one recording differ by 0.2 to 2.4 dB. All fit best with `whistle` at 0 to 0.15. For wind over snow: a note of 310 Hz with `whistle` 0 and `brightness` 0.15.
 
 `gusts` can move. The movement is multiplied with the setting, as for `density`. Played by hand, the knob `drive` turns the gusts and `filter` the brightness. In a song, a filter that moves is the one behind the wind.
 
@@ -210,17 +224,7 @@ The recorded vibraphone differs most from bar to bar: its third tone is 9 dB abo
 
 No setting of `mallet` can move. Played by hand, it follows the pitch and the level.
 
-The finished brass and electric pianos were compared with 22 recorded notes that no number was fitted to. This is how far their overtones are from the recording on average. "Earlier" is the first version of these instruments, a filtered wave or two FM sines. The last column compares two recordings of the same note: two takes on the trumpet, a loud and a softer hit on the pianos.
-
-| | Earlier | Now | Two recordings |
-|---|---|---|---|
-| Trumpet, 4 notes | 4.7 dB | 1.6 dB | 1.0 dB |
-| Trombone, 4 notes | 5.4 dB | 2.9 dB | |
-| French horn, 5 notes | 6.6 dB | 3.3 dB | |
-| Rhodes, 5 notes | 9.8 dB | 7.5 dB | 5.8 dB |
-| Wurlitzer, 4 notes | 12.9 dB | 6.7 dB | 5.7 dB |
-
-One of the 22 got worse, the G below middle C on the Rhodes: on the recorded piano that bar sits differently from its neighbours. This compares held notes and how they fade, not the first milliseconds.
+### All instruments
 
 `tests/engine/instruments.rs` holds every instrument with a pitch to the same rules: it plays in tune, ends, brings no false low tones on high notes, and is about as loud as the others.
 
@@ -269,6 +273,25 @@ The hats, crash, ride, tom and rimshot follow a TR-909, and the conga a TR-808. 
 **Fades are curves.** A decay or release falls fast at first and then levels out, as in analogue synths, and ends exactly when the song says. The 303's filter moves by equal intervals instead of equal numbers of Hz, because that is how pitch is heard.
 
 Low-pass and high-pass resonance is in decibels, as in Web Audio. Band-pass resonance is a plain ratio.
+
+### The rest of the TR-808
+
+These follow recordings of one TR-808, number 103852, which Michael Fischer made at Technopolis in 1994, one drum at a time, with every knob in five positions. He gives them away: "these samples are absolutely free". How much one machine may be off comes from a second set, [the TR-08](https://freesound.org/people/Karman_Lyne/packs/29226/) that Roland made later, recorded by Karman_Lyne, in the public domain (CC0). `tests/engine/kit808.rs` has the numbers.
+
+| Sound | What it is | Length |
+|---|---|---|
+| `snare808` | two steady tones at 172 and 339 Hz, and noise from 1.2 kHz up. `brightness` turns from the lower tone to the higher, and `snappy` opens the noise | the tones lose 31 and 98 dB in 0.1 s, the noise 28 dB |
+| `clap808` | noise around 1.25 kHz, narrower than that of the 909 | four bursts, 11.5 ms apart, and a room behind them, which is all that `decay` changes |
+| `tom808` | one sine at 88.5, 134.5 or 187 Hz, as `sound` says: `low`, `mid` or `high`. It falls by about 1%, over a dark noise 31 to 35 dB under it | loses 10, 15 or 21 dB in 0.1 s |
+| `conga808` | the same circuit at 200.5, 281 or 412 Hz, without the noise and the fall | loses 11, 22 or 25 dB in 0.1 s |
+| `rimshot808` | tones at 475, 931 and 1,712 Hz, so loud that they press each other flat | shuts after 13 ms |
+| `claves808` | one sine at 2,422 Hz | loses 25 dB in 30 ms |
+| `maracas808` | noise that gets louder up to 16 kHz | rises for 20 ms, then gone in 10 |
+| `cymbal808` | the six squares of the hats in three bands, around 3 and 6.7 kHz and above 9.8, which fade apart, as [Werner, Abel and Smith](http://speech.di.uoa.gr/ICMC-SMC-2014/images/VOL_2/1453.pdf) found in the circuit. `brightness` takes the lower two down | the hiss loses 12 dB in 0.2 s. The lower band swells for 0.1 s and rings on for `decay` |
+
+That a tom is a conga with a quiet dark noise in place of a room is from [an analysis of the circuit](https://baratatronix.squarespace.com/blog/808-tom-synthesis).
+
+What is still different from the recordings: the room of the clap is up to 9 dB brighter above 5 kHz, though darker than that of the TR-08. The hands of the clap have 6 dB more below 640 Hz. The rimshot is silent after 13 ms, where the machine goes on at -50 dB. The lower tone of the rimshot is 5% higher. Its pressed tones bring false ones, 40 dB below the hit at its usual pitch, and 30 dB an octave higher. The highest band of the cymbal rings on 5 dB louder after a second. No two hits of the machine are the same, and those here without noise are.
 
 ## Sound files that follow the tempo
 

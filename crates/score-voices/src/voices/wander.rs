@@ -65,4 +65,16 @@ mod tests {
             .fold(0.0_f32, |jump, (a, b)| jump.max((a - b).abs()));
         assert!(jump < steepest, "{jump}");
     }
+
+    #[test]
+    fn what_is_left_of_a_step_goes_to_the_next_way() {
+        let (start, seed) = Wander::start(0.5, 1);
+        let (next, after) = Wander::start(start.to, seed);
+        for (step, left) in [(0.5, 0.0), (0.75, 0.5)] {
+            let (halfway, same) = start.next(step, seed);
+            assert_eq!((halfway, same), (Wander { way: step, ..start }, seed));
+            let arrived = halfway.next(step, same);
+            assert_eq!(arrived, (Wander { way: left, ..next }, after));
+        }
+    }
 }

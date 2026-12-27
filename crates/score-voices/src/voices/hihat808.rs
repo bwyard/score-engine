@@ -39,12 +39,31 @@ impl Square {
     }
 }
 
-/// Six square waves that do not share a key, filtered down to their top end.
+/// Six square waves that do not share a key.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Squares([Square; SQUARES.len()]);
+
+impl Squares {
+    pub fn start() -> Self {
+        Self(SQUARES.map(|hz| Square { hz, phase: 0.0 }))
+    }
+
+    /// What they sound like together.
+    pub fn step(self, sample_rate: f32, motion: Motion) -> (f32, Self) {
+        let steps = self.0.map(|square| square.step(sample_rate, motion));
+        (
+            mean(steps.map(|(sample, _)| sample)),
+            Self(steps.map(|(_, square)| square)),
+        )
+    }
+}
+
+/// All of them, filtered down to their top end.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Hihat808 {
     settings: Hihat808Settings,
     age: u32,
-    squares: [Square; SQUARES.len()],
+    squares: Squares,
     band: SvfState,
     high: SvfState,
 }
@@ -54,7 +73,7 @@ impl Hihat808 {
         Self {
             settings,
             age: 0,
-            squares: SQUARES.map(|hz| Square { hz, phase: 0.0 }),
+            squares: Squares::start(),
             band: SvfState::REST,
             high: SvfState::REST,
         }
@@ -64,8 +83,7 @@ impl Hihat808 {
     pub fn step(self, sample_rate: f32, motion: Motion) -> (f32, Option<Self>) {
         let level = self.settings.level;
         let age = approximate(self.age) / sample_rate;
-        let steps = self.squares.map(|square| square.step(sample_rate, motion));
-        let ringing = mean(steps.map(|(sample, _)| sample));
+        let (ringing, squares) = self.squares.step(sample_rate, motion);
         let (band_hz, band_q) = BAND;
         let (banded, band) = svf_step(
             self.band,
@@ -86,7 +104,7 @@ impl Hihat808 {
         let next = Self {
             settings: self.settings,
             age: self.age.saturating_add(1),
-            squares: steps.map(|(_, square)| square),
+            squares,
             band,
             high,
         };
