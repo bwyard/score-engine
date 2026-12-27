@@ -22,7 +22,7 @@ const FLUTTERS: f32 = 3.1;
 const FLUTTER: f32 = 0.4;
 /// Octaves above and below the note, and doublings of the level from the weakest gust to the strongest, with `gusts` at 1.
 const HIGHER: f32 = 1.0;
-const LOUDER: f32 = 3.0;
+const LOUDER: f32 = 5.0;
 /// The strength at which a gust is as loud as steady wind. Above the middle, so that gusts are about as loud on the whole and
 /// the strongest are not too loud.
 const STEADY: f32 = 0.4;
@@ -61,7 +61,7 @@ impl WindSettings {
                 release: 0.8,
             }),
             gusts: share("gusts", 0.5),
-            speed: share("speed", 0.4),
+            speed: share("speed", 0.25),
             whistle: share("whistle", 0.5),
             brightness: share("brightness", 0.5),
         }
