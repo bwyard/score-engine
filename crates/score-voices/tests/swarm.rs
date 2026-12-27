@@ -180,6 +180,56 @@ fn a_seed_always_gives_the_same_swarm_and_another_seed_another() {
     assert!(loudness(&apart) > 0.8 * loudness(&one));
 }
 
+/// A knob that is turned gives the sound that the setting or the key gives.
+#[test]
+fn every_knob_does_what_its_setting_does() {
+    let of = |settings: &[(&str, f32)], hz: f32, knobs: Knobs| {
+        let key = Key {
+            hz: Some(hz),
+            velocity: 1.0,
+            seed: 5,
+        };
+        hear(
+            &mut LiveNote::start(&set(settings), key, knobs, RATE),
+            24_000,
+        )
+    };
+    let still = Knobs::default();
+    let pitch = Knobs {
+        pitch: 12.0,
+        ..still
+    };
+    let detune = Knobs {
+        detune: 2.0,
+        ..still
+    };
+    let filter = Knobs {
+        filter: 3.0,
+        ..still
+    };
+    for (name, turned, wanted) in [
+        ("pitch", of(&[], 220.0, pitch), of(&[], 440.0, still)),
+        (
+            "detune",
+            of(&[("spread", 0.3)], 220.0, detune),
+            of(&[("spread", 0.6)], 220.0, still),
+        ),
+        (
+            "filter",
+            of(&[("brightness", 0.2)], 220.0, filter),
+            of(&[("brightness", 0.7)], 220.0, still),
+        ),
+    ] {
+        let apart: Vec<Frame> = turned
+            .iter()
+            .zip(&wanted)
+            .map(|(a, b)| [a[0] - b[0], a[1] - b[1]])
+            .collect();
+        let far = loudness(&apart) / loudness(&wanted);
+        assert!(far < 0.02, "{name}: {far}");
+    }
+}
+
 #[test]
 fn no_note_is_louder_than_another_by_chance() {
     for (spread, most) in [(0.0, 0.1), (0.35, 4.0)] {
