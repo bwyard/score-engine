@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::{env, fs, path::PathBuf};
 
-const DRUMS: [&str; 20] = [
+const DRUMS: [&str; 28] = [
     "kick",
     "kick808",
     "kickHardstyle",
@@ -28,6 +28,14 @@ const DRUMS: [&str; 20] = [
     "tom",
     "conga",
     "rimshot",
+    "snare808",
+    "clap808",
+    "tom808",
+    "conga808",
+    "rimshot808",
+    "claves808",
+    "maracas808",
+    "cymbal808",
 ];
 const PITCHED: [&str; 41] = [
     "synth",

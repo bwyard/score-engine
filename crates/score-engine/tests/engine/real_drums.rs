@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 /// Level the engine leaves under full scale for tracks to add up in.
 const MASTER: f32 = 0.72;
 
-fn hit(instrument: &str, params: Value) -> Vec<f32> {
+pub fn hit(instrument: &str, params: Value) -> Vec<f32> {
     sound(track("a", instrument, params, json!([{ "beat": 0 }])), 1.0)
 }
 
@@ -26,14 +26,14 @@ fn pitch(signal: &[f32], seconds: f32) -> f32 {
     SAMPLE_RATE as f32 / (wave[1] - wave[0])
 }
 
-fn power(signal: &[f32], range: std::ops::Range<u32>) -> f64 {
+pub fn power(signal: &[f32], range: std::ops::Range<u32>) -> f64 {
     range
         .step_by(4)
         .map(|hz| level(signal, hz as f32).powi(2))
         .sum()
 }
 
-fn decibels(ratio: f64) -> f64 {
+pub fn decibels(ratio: f64) -> f64 {
     10.0 * ratio.log10()
 }
 
@@ -307,7 +307,7 @@ fn cymbals_and_what_is_shaken_have_the_balance_of_the_recordings() {
 }
 
 /// The last moment at which it is this loud, in decibels under its loudest.
-fn quieter(heard: &[f32], under: f32) -> f32 {
+pub fn quieter(heard: &[f32], under: f32) -> f32 {
     let step = at(0.004);
     let levels: Vec<f32> = heard
         .chunks(step)
@@ -464,9 +464,18 @@ fn a_closed_hat_cuts_an_open_one() {
 #[test]
 fn a_drum_that_is_tuned_too_high_brings_no_false_tones() {
     // Every tone of these is past what can be heard, and would come back below it.
-    for (name, frequency) in [("tom", 19_900), ("conga", 19_900), ("rimshot", 19_900)] {
+    for (name, frequency) in [
+        ("tom", 19_900),
+        ("conga", 19_900),
+        ("rimshot", 19_900),
+        ("conga808", 19_900),
+        ("rimshot808", 20_000),
+        ("claves808", 19_900),
+        ("snare808", 19_900),
+    ] {
         let settings = match name {
-            "rimshot" => json!({ "decay": 0.5 }),
+            "rimshot" | "rimshot808" | "claves808" => json!({ "decay": 0.5 }),
+            "snare808" => json!({ "decay": 1, "snappy": 0 }),
             _ => json!({ "decay": 0.5, "pitchFrom": 0 }),
         };
         let note = json!([{ "beat": 0, "frequency": frequency }]);

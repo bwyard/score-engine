@@ -129,6 +129,19 @@ static SHAKER: Metal = Metal {
     fade: fade(0.022, 0.08, 3.0),
     level: 0.3,
 };
+static MARACAS808: Metal = Metal {
+    bands: [
+        (4_500.0, 1.0, 0.4),
+        (7_500.0, 1.5, 1.0),
+        (11_500.0, 1.0, 3.0),
+    ],
+    ringing: [(0.0, 0.0); RINGING],
+    ringing_bend: 0.0,
+    struck: NONE,
+    struck_seconds: 0.0,
+    fade: fade(0.02, 0.03, 0.0),
+    level: 0.6,
+};
 static TAMBOURINE: Metal = Metal {
     bands: [
         (6_352.0, 9.91, 1.57),
@@ -161,6 +174,7 @@ impl CymbalSettings {
             "crash" => &CRASH,
             "ride" => &RIDE,
             "shaker" => &SHAKER,
+            "maracas808" => &MARACAS808,
             "tambourine" => &TAMBOURINE,
             _ => return None,
         };
