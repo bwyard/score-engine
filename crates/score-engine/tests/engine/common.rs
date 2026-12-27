@@ -187,6 +187,14 @@ pub fn everything(number: u64) -> Value {
     )
 }
 
+/// Says which frame is the first that differs, instead of printing every sample.
+pub fn assert_same(a: &[Frame], b: &[Frame], what: &str) {
+    assert_eq!(a.len(), b.len(), "{what}");
+    let bits = |frame: &Frame| frame.map(f32::to_bits);
+    let first = a.iter().zip(b).position(|(a, b)| bits(a) != bits(b));
+    assert_eq!(first, None, "{what}");
+}
+
 pub fn frames(engine: Engine, count: usize) -> (Vec<[f32; 2]>, Engine) {
     let mut frames = vec![[0.0; 2]; count];
     let engine = engine.render(&mut frames);

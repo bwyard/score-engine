@@ -586,7 +586,7 @@ mod tests {
     const RATE: f32 = 1_000.0;
     const NOW: Moment = Moment {
         time: Time {
-            sample: 0,
+            samples: 0.0,
             sample_rate: RATE,
         },
         filter: 1.0,

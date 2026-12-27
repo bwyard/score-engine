@@ -1,8 +1,9 @@
-//! The five tests from ADR 032 that make "a song is a pure function of time" checkable.
+//! The tests that make "a song is a pure function of time" checkable.
 
-use crate::common::{SAMPLE_RATE, bar, everything, frames, plan, track};
-use score_engine::{Bar, Engine, Feed, Player, player};
-use serde_json::json;
+use crate::common::{SAMPLE_RATE, assert_same, bar, everything, frames, plan, track};
+use score_engine::{Bar, EFFECTS, Engine, Feed, Player, effect_settings, player};
+use score_voices::Instrument;
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 const BAR: usize = 96_000;
@@ -119,4 +120,57 @@ fn replaying_the_log_reproduces_a_live_set() {
         },
     );
     assert!(replay.0 == live);
+}
+
+/// A bar in the middle of a song, played from there and after the bars before it. Those are silent, so an echo of them
+/// is no difference.
+fn assert_same_from_the_middle(what: &str, track: &Value) {
+    const FIRST: u64 = 3;
+    let at = |number| {
+        let mut track = track.clone();
+        if number < FIRST {
+            track["notes"] = json!([]);
+        }
+        bar(&plan(number, vec![track]))
+    };
+    let own = frames(Engine::new(at(FIRST), SAMPLE_RATE), BAR).0;
+    let after_the_start = (1..=FIRST).fold(Engine::new(at(0), SAMPLE_RATE), |engine, number| {
+        frames(engine, BAR).1.next_bar(Some(at(number))).0
+    });
+    let whole = frames(after_the_start, BAR).0;
+    assert!(
+        whole.iter().any(|frame| frame[0].abs() > 1e-3),
+        "{what} is silent"
+    );
+    assert_same(&own, &whole, what);
+}
+
+fn a_note() -> Value {
+    json!([{ "beat": 0.5, "seconds": 0.6, "frequency": 220 }])
+}
+
+#[test]
+fn every_effect_is_the_same_in_a_song_that_starts_in_the_middle() {
+    for effect in EFFECTS {
+        let mut track = track("a", "synth", json!({}), a_note());
+        let has_rate = effect_settings(effect)
+            .expect("an effect")
+            .iter()
+            .any(|(name, _)| name == "rate");
+        // Not a whole number of turns in a bar, which would hide a clock that starts again.
+        let params = if has_rate {
+            json!({ "rate": 0.7 })
+        } else {
+            json!({})
+        };
+        track["effects"] = json!([{ "effect": effect, "params": params }]);
+        assert_same_from_the_middle(effect, &track);
+    }
+}
+
+#[test]
+fn every_instrument_is_the_same_in_a_song_that_starts_in_the_middle() {
+    for name in Instrument::names() {
+        assert_same_from_the_middle(name, &track("a", name, json!({}), a_note()));
+    }
 }

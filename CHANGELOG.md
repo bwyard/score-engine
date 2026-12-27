@@ -2,6 +2,7 @@
 
 ## Not yet released
 
+- Fixed: `autopan`, `chorus`, `flanger` and `phaser` began again wherever a song was started. Now they are where they would be if it had played from the beginning. From the first bar nothing changes.
 - `wind`: a rush or a whistle of air, in gusts.
 - `bass-303`: `filterType` `diode`, the filter of a TB-303.
 - `Instrument::wave`: one wave of an instrument with its settings, to draw.

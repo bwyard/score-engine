@@ -1,6 +1,6 @@
 //! The sound does not depend on how the work is divided.
 
-use crate::common::{SAMPLE_RATE, bar, everything, frames, plan, play_bar, track};
+use crate::common::{SAMPLE_RATE, assert_same, bar, everything, frames, plan, play_bar, track};
 use score_engine::{Engine, Frame, player};
 use serde_json::json;
 
@@ -18,11 +18,6 @@ fn heard(sizes: &[usize], render: impl Fn(Engine, &mut [Frame]) -> Engine) -> Ve
         engine = played.next_bar(Some(bar(&everything(number)))).0;
     }
     sound
-}
-
-fn assert_same(a: &[Frame], b: &[Frame], what: &str) {
-    assert_eq!(a.len(), b.len(), "{what}");
-    assert_eq!(a.iter().zip(b).position(|(a, b)| a != b), None, "{what}");
 }
 
 #[test]

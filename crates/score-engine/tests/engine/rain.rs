@@ -1,6 +1,6 @@
 //! Rain falls by chance, and still the same way in every render of a song.
 
-use crate::common::{SAMPLE_RATE, bar, plan, play_bar, sounds, track};
+use crate::common::{SAMPLE_RATE, assert_same, bar, plan, play_bar, sounds, track};
 use rayon::ThreadPoolBuilder;
 use score_engine::{Engine, Frame, prepare};
 use serde_json::{Value, json};
@@ -51,13 +51,6 @@ fn heard(
         engine = played.next_bar(Some(bar(&showers(number)))).0;
     }
     sound
-}
-
-fn assert_same(a: &[Frame], b: &[Frame], what: &str) {
-    assert_eq!(a.len(), b.len(), "{what}");
-    let bits = |frame: &Frame| frame.map(f32::to_bits);
-    let first = a.iter().zip(b).position(|(a, b)| bits(a) != bits(b));
-    assert_eq!(first, None, "{what}");
 }
 
 #[test]
