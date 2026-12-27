@@ -127,7 +127,7 @@ fn a_key_can_be_held_for_as_long_as_one_likes_and_then_let_go() {
 /// A string is damped when its key is let go. Its level then falls from where it is, without a jump.
 #[test]
 fn letting_go_of_a_string_damps_it_from_where_it_is() {
-    for name in ["piano", "guitar", "rhodes"] {
+    for name in ["piano", "guitar", "rhodes", "mallet"] {
         let mut held = a3(&named(name, &[]));
         heard(&mut held, 24_000);
         let mut free = held.clone();
@@ -328,6 +328,8 @@ fn a_turned_knob_is_heard_and_does_not_click() {
         ("folded", named("folded", &[]), index),
         ("folded", named("folded", &[]), level(0.2)),
         ("folded", named("folded", &[]), pitch(-7.0)),
+        ("mallet", named("mallet", &[]), level(0.2)),
+        ("mallet", named("mallet", &[]), pitch(-7.0)),
         ("a fitted sound", fitted, pitch(7.0)),
     ] {
         let mut note = a3(&instrument);
