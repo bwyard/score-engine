@@ -2,7 +2,7 @@
 
 ## 0.2.0 (2026-12-27)
 
-Twelve new instruments, an effect and a filter. Some songs from 0.1.0 sound different: those with one of the seven instruments of stacked saws below, with drums whose `decay` is 0, with high notes of `synclead`, or started in the middle with an effect that moves.
+Twelve new instruments, an effect and a filter. Some songs from 0.1.0 sound different: those with one of the seven instruments of stacked saws below, with drums whose `decay` is below 5 milliseconds, with high notes of `synclead`, or started in the middle with an effect that moves.
 
 ### Changed
 
