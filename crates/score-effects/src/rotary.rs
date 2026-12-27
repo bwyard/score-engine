@@ -388,19 +388,42 @@ mod tests {
 
     #[test]
     fn the_right_side_is_a_quarter_of_a_turn_ahead() {
-        let heard = tone(100.0, FAST);
-        let (left, right) = (powers(&heard, 0), powers(&heard, 1));
-        // A quarter of a turn of the drum is 44 ms.
-        let alike = |lag: usize| -> f32 {
-            left.iter()
-                .skip(lag)
-                .zip(&right)
-                .map(|(a, b)| a * b)
-                .sum::<f32>()
-                / f32::from(u16::try_from(800 - lag).expect("a few"))
+        // A quarter of a turn of the drum is 44 ms, and one of the horn 37.
+        for (hz, expected) in [(100.0, 8..=10), (4_000.0, 7..=8)] {
+            let heard = tone(hz, FAST);
+            let (left, right) = (powers(&heard, 0), powers(&heard, 1));
+            let alike = |lag: usize| -> f32 {
+                left.iter()
+                    .skip(lag)
+                    .zip(&right)
+                    .map(|(a, b)| a * b)
+                    .sum::<f32>()
+                    / f32::from(u16::try_from(800 - lag).expect("a few"))
+            };
+            let best = (0..30).max_by(|a, b| alike(*a).total_cmp(&alike(*b)));
+            assert!(
+                best.is_some_and(|lag| expected.contains(&lag)),
+                "{hz} Hz: {best:?}"
+            );
+        }
+    }
+
+    /// From behind, sound goes 38 cm further than from the front: 53.2 samples.
+    #[test]
+    fn the_horn_is_heard_later_from_behind() {
+        let even = RotarySettings { depth: 0.0, ..FAST };
+        let mut rotary = Rotary::new(even, RATE);
+        let mut loudest = |horn: f32| {
+            rotary.silence();
+            (0..100_u8)
+                .map(|n| {
+                    rotary.step_at([f32::from(u8::from(n == 0)); 2], even, 0.0);
+                    (n, rotary.from(horn, 0.0, 0.0).abs())
+                })
+                .max_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|(n, _)| n)
         };
-        let best = (0..35).max_by(|a, b| alike(*a).total_cmp(&alike(*b)));
-        assert!(best.is_some_and(|lag| (7..=10).contains(&lag)), "{best:?}");
+        assert_eq!([loudest(0.0), loudest(0.5)], [Some(0), Some(53)]);
     }
 
     #[test]
@@ -417,6 +440,19 @@ mod tests {
         assert!(horn > 6.0 && (2.0..4.0).contains(&drum), "{horn} {drum}");
         let [horn, drum] = rates(4);
         assert!(horn > 6.6 && drum > 5.3, "{horn} {drum}");
+    }
+
+    #[test]
+    fn by_hand_at_one_speed_it_sounds_as_in_a_song() {
+        let (mut hand, mut song) = (Rotary::new(FAST, RATE), Rotary::new(FAST, RATE));
+        for (n, input) in sound(96_000) {
+            let found = hand.step(input, FAST);
+            let expected = song.step_at(input, FAST, f64::from(n) / f64::from(RATE));
+            assert!(
+                (0..2).all(|side| (found[side] - expected[side]).abs() < 1e-3),
+                "{n}: {found:?} {expected:?}"
+            );
+        }
     }
 
     #[test]
