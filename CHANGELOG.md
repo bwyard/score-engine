@@ -2,6 +2,8 @@
 
 ## Not yet released
 
+- Fixed: `hoover`, `stab`, `supersaw` and `wavetable` were 3 to 5 dB louder on the left. Both sides are as loud now.
+- Fixed: the first moment of a note of `hoover`, `pad`, `stab`, `supersaw`, `wavetable`, `wobble`, and of `subsynth` with a `unison` of 2 or 4, could lean to one side or have a hole in it, because of where its saws started. They start elsewhere now, so these sound a little different. `reese`, `synclead` and `subsynth` with one pair stay as they were.
 - Fixed: `autopan`, `chorus`, `flanger` and `phaser` began again wherever a song was started. Now they are where they would be if it had played from the beginning. From the first bar nothing changes.
 - `wind`: a rush or a whistle of air, in gusts.
 - `bass-303`: `filterType` `diode`, the filter of a TB-303.

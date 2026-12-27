@@ -313,11 +313,12 @@ fn a_long_note_of_many_waves_follows_its_resonance() {
         20.0,
         json!([{ "setting": "resonance", "low": 0, "high": 1, "source": { "points": [0, 1] } }]),
     );
-    let [none, all] = [0.0, 20.0].map(|q| of(q, json!([])));
+    // After 1.775 of its 2 seconds it is that far on its way.
+    let [none, there] = [0.0, 20.0 * 1.775 / 2.0].map(|q| of(q, json!([])));
     let end = at(1.75)..at(1.8);
-    let to_all = apart(&rising[end.clone()], &all[end.clone()]);
+    let to_there = apart(&rising[end.clone()], &there[end.clone()]);
     let to_none = apart(&rising[end.clone()], &none[end]);
-    assert!(to_all < 0.25 * to_none, "{to_all} {to_none}");
+    assert!(to_there < 0.05 * to_none, "{to_there} {to_none}");
 }
 
 /// A song that moves the filter means the one behind these. The sounds themselves stay as bright as they were set.
