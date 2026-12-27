@@ -5,7 +5,7 @@ use crate::motion::Motion;
 use crate::params::Params;
 use prime_osc::{
     AdsrParams, AdsrState, adsr_curve_step, lfo_sine, lfo_triangle, osc_step, pulse_step, saw_step,
-    triangle_step,
+    sync_saw_step, triangle_step,
 };
 use prime_signal::{SvfState, svf_step};
 
@@ -128,37 +128,11 @@ impl Wave {
                 let (later, _) = saw_step((phase + width).fract(), hz, sample_rate);
                 ((1.0 + GAPPED) * saw - GAPPED * later, next)
             }
-            Self::Synced(multiple) => synced_step(phase, hz, sample_rate, multiple),
+            Self::Synced(multiple) => {
+                sync_saw_step(phase, hz, multiple.min(HIGHEST_SYNC / hz), sample_rate)
+            }
         }
     }
-}
-
-/// A saw at `multiple` times the pitch, which starts again whenever a wave of the note does.
-///
-/// It jumps in two ways, and each jump is rounded as in a plain saw of its own pitch: where a wave of its own ends, and
-/// where the note starts it again. The second is only as high as the last wave got.
-fn synced_step(phase: f32, hz: f32, sample_rate: f32, multiple: f32) -> (f32, f32) {
-    let multiple = multiple.min(HIGHEST_SYNC / hz).max(1.0);
-    let (note, next) = saw_step(phase, hz, sample_rate);
-    let along = next * multiple;
-    let place = along.fract();
-    let straight = 2.0 * place - 1.0;
-    let jumps = if place < 0.5 {
-        along >= 1.0
-    } else {
-        along.floor() + 1.0 < multiple
-    };
-    let own = if jumps {
-        let step = hz * multiple / sample_rate;
-        saw_step((place - step).rem_euclid(1.0), hz * multiple, sample_rate).0
-    } else {
-        straight
-    };
-    // How far the last of its waves gets, as a share of one.
-    let end = multiple - (multiple.ceil() - 1.0);
-    let rounding = 2.0 * next - 1.0 - note;
-    let mean = (end * end - end) / multiple;
-    (own - end * rounding - mean, next)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
