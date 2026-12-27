@@ -7,7 +7,7 @@ Every change starts with a test that fails. A bug fix keeps the test that showed
 | Risk | Caught by |
 |---|---|
 | A sample that hurts: too loud, or not a number | `properties.rs` plays random plans with absurd numbers. The `plan` fuzz target plays random text |
-| The same song sounds different the second time | `thesis.rs`, `properties.rs` |
+| The same song sounds different the second time, or when it starts in the middle | `thesis.rs`, `properties.rs` |
 | A dropout, because the audio thread waited for memory | `audio_thread.rs` counts allocations while playing |
 | A dropout, because the engine is too slow | `cargo run --release -p score-engine --example load`. By hand, see below |
 | A click after an edit | `bars.rs`, `effects.rs` |
