@@ -1,3 +1,4 @@
+use crate::params::Params;
 use prime_osc::exp_curve;
 
 /// Bend of a fall that has lost two thirds of its way after a fifth of its time.
@@ -28,6 +29,14 @@ impl Strike {
     }
 }
 
+/// Seconds that a drum lasts at least. Any shorter is a click, or nothing at all.
+const SHORTEST: f32 = 0.005;
+
+/// How long a drum lasts whose sound is all in one fade. One with a second sound can do without either of them.
+pub fn decay(params: Params, usual: f32) -> f32 {
+    params.seconds_or("decay", usual).max(SHORTEST)
+}
+
 /// From one value to another in `seconds`, which it then holds.
 pub fn fall(from: f32, to: f32, seconds: f32, bend: f32, age: f32) -> f32 {
     if age <= 0.0 {
@@ -42,6 +51,7 @@ pub fn fall(from: f32, to: f32, seconds: f32, bend: f32, age: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     const PLAIN: Strike = Strike {
         attack: 0.01,
@@ -73,6 +83,21 @@ mod tests {
         assert!((fall(300.0, 100.0, 1.0, CURVED, 1.0) - 100.0).abs() < 1e-3);
     }
 
+    #[test]
+    fn a_drum_lasts_as_long_as_a_song_says_but_never_too_short_to_hear() {
+        for (given, seconds) in [
+            (json!({}), 0.3),
+            (json!({ "decay": 0 }), 0.005),
+            (json!({ "decay": 0.004 }), 0.005),
+            (json!({ "decay": 0.006 }), 0.006),
+            (json!({ "decay": 2 }), 2.0),
+        ] {
+            let params = Params::new(given.as_object().expect("settings"));
+            assert_eq!(decay(params, 0.3), seconds, "{given}");
+        }
+    }
+
+    /// As the rattle of a snare that a song leaves out.
     #[test]
     fn no_time_at_all_is_over_at_once_and_stays_finite() {
         let instant = Strike {

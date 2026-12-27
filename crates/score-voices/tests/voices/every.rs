@@ -1,7 +1,7 @@
 //! What is true of every instrument, with every setting it has. A new one is in here by itself.
 
 use crate::common::{RATE, apart, decibels, hear, loudness, peak, press, set};
-use score_voices::{Accepts, Instrument, Setting};
+use score_voices::{Accepts, Instrument, Listed, Setting, Unit};
 
 type Way = Vec<(String, Choice)>;
 
@@ -167,5 +167,49 @@ fn it_is_about_as_loud_on_both_sides() {
             decibels(loudness(&side))
         });
         assert!((left - right).abs() < 1.0, "{name}: {left} and {right} dB");
+    });
+}
+
+/// More than the click of a single sample, in the first tenth of a second.
+fn is_heard(name: &str, way: &Way, hz: f32) -> bool {
+    let sound = hear(&mut press(&made(name, way), hz, 9, RATE), 4_800);
+    sound.iter().filter(|frame| peak(*frame) > 1e-5).count() >= 10
+}
+
+/// Two drums in one, each with a time of its own: with one turned down and no time for the other, nothing is left.
+const IN_TWO: [(&str, &str); 1] = [("snare909", "toneNoiseRatio")];
+
+/// By itself, and with each word, switch and share. What is silent with its usual time too is left out, such as the bell
+/// of a `ride` tuned so high that nobody can hear it.
+#[test]
+fn no_time_at_all_does_not_make_it_silent() {
+    for_every(|name| {
+        let settings = Instrument::settings(name).expect("an instrument");
+        let is_kind = |setting: &str| {
+            let found = settings.iter().find(|(path, _)| path == setting);
+            let is_number = |listed: &Listed| matches!(listed.accepts, Accepts::Number(_));
+            found.is_some_and(|(_, listed)| listed.unit == Unit::Share || !is_number(listed))
+                && !IN_TWO.contains(&(name, setting))
+        };
+        let times = || {
+            settings
+                .iter()
+                .filter(|(_, listed)| listed.unit == Unit::Seconds)
+        };
+        let kinds = ways(name)
+            .into_iter()
+            .filter(|way| way.iter().all(|(setting, _)| is_kind(setting)));
+        let silent: Vec<String> = kinds
+            .flat_map(|way| times().map(move |(time, _)| (way.clone(), time)))
+            .flat_map(|(way, time)| {
+                let short = [&way[..], &[(time.clone(), Choice::Number(0.0))]].concat();
+                [27.5, 110.0, 440.0, 1_760.0, 4_186.0]
+                    .into_iter()
+                    .filter(|hz| !is_heard(name, &short, *hz) && is_heard(name, &way, *hz))
+                    .map(|hz| format!("{short:?} at {hz} Hz"))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        assert!(silent.is_empty(), "{name}: {silent:#?}");
     });
 }

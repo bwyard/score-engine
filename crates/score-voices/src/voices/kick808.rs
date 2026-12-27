@@ -1,4 +1,4 @@
-use super::strike::Strike;
+use super::strike::{Strike, decay};
 use super::tuned;
 use crate::convert::approximate;
 use crate::motion::Motion;
@@ -49,7 +49,7 @@ impl Kick808Settings {
             body: Strike {
                 attack: 0.0005,
                 hold: 0.0,
-                length: params.seconds_or("decay", length),
+                length: decay(params, length),
                 bend,
             },
             drive: params.number_or("drive", 0.0..=50.0, drive),

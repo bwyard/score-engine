@@ -270,7 +270,7 @@ The original's kicks fell in a straight line from 65 or 80 Hz, and almost all of
 
 The hats, crash, ride, tom and rimshot follow a TR-909, and the conga a TR-808. The shaker and tambourine follow the middle of several machines. The hats and cymbals of a TR-909 are recordings themselves, so noise and a few tones come close to their balance and length, and not to every detail.
 
-**Fades are curves.** A decay or release falls fast at first and then levels out, as in analogue synths, and ends exactly when the song says. The 303's filter moves by equal intervals instead of equal numbers of Hz, because that is how pitch is heard.
+**Fades are curves.** A decay or release falls fast at first and then levels out, as in analogue synths, and ends exactly when the song says. A drum that is all in one fade lasts at least 5 ms, or nobody would hear it. The 303's filter moves by equal intervals instead of equal numbers of Hz, because that is how pitch is heard.
 
 Low-pass and high-pass resonance is in decibels, as in Web Audio. Band-pass resonance is a plain ratio.
 

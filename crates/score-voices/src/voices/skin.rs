@@ -1,7 +1,7 @@
 //! Toms, congas, claves and the edge of a snare: a few tones that fall to their pitch, and the noise of the stick.
 
 use super::hihat::Band;
-use super::strike::{CURVED, RINGS, Strike, fall};
+use super::strike::{CURVED, RINGS, Strike, decay, fall};
 use super::{most, tuned, white_noise};
 use crate::convert::approximate;
 use crate::motion::Motion;
@@ -158,7 +158,7 @@ impl SkinSettings {
             fade: Strike {
                 attack: 0.0005,
                 hold: 0.0,
-                length: params.seconds_or("decay", drum.length),
+                length: decay(params, drum.length),
                 bend: drum.bend,
             },
             pitch_from: bent.map_or(drum.pitch_from, |params| {

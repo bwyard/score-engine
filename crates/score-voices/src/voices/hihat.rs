@@ -1,4 +1,4 @@
-use super::strike::{CURVED, Strike};
+use super::strike::{CURVED, Strike, decay};
 use super::{mean, resonance, tuned, white_noise};
 use crate::convert::approximate;
 use crate::motion::Motion;
@@ -43,7 +43,7 @@ pub fn fade(params: Params, always_open: bool) -> Strike {
     Strike {
         attack: 0.001,
         hold: 0.0,
-        length: params.seconds_or("decay", length),
+        length: decay(params, length),
         bend,
     }
 }
