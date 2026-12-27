@@ -36,13 +36,17 @@ fn ways() -> Vec<(String, Instrument)> {
         .collect()
 }
 
-fn press(instrument: &Instrument, hz: f32, seed: u32, rate: f32) -> LiveNote {
+fn turned(instrument: &Instrument, hz: f32, seed: u32, rate: f32, knobs: Knobs) -> LiveNote {
     let key = Key {
         hz: Some(hz),
         velocity: 1.0,
         seed,
     };
-    LiveNote::start(instrument, key, Knobs::default(), rate)
+    LiveNote::start(instrument, key, knobs, rate)
+}
+
+fn press(instrument: &Instrument, hz: f32, seed: u32, rate: f32) -> LiveNote {
+    turned(instrument, hz, seed, rate, Knobs::default())
 }
 
 /// `seconds` of a note, after the one in which it rises.
@@ -136,6 +140,72 @@ fn without_gusts_it_is_steady_and_with_them_it_swells() {
     let [none, usual, all] = [0.0, 0.5, 1.0].map(of);
     assert!(none < 1.0, "{none}");
     assert!(usual > 1.5 && all > 1.6 * usual, "{usual} {all}");
+}
+
+/// Seven recordings of wind go up and down by 2.4 to 10 dB, and half of that is mostly forgotten after 1 to 6 seconds.
+#[test]
+fn gusts_are_as_strong_and_as_long_as_those_of_real_wind() {
+    let of = |gusts: f32| {
+        let all = (1..=6).map(|seed| {
+            let wind = set(&[("gusts", gusts)]);
+            let levels = levels(&hear(&wind, 440.0, seed, 8_000.0, 60.0), 8_000.0);
+            let mean = levels.iter().sum::<f32>() / levels.len() as f32;
+            let alike = |lag: usize| -> f32 {
+                let pairs = levels.iter().zip(levels.iter().skip(lag));
+                let sum: f32 = pairs.map(|(a, b)| (a - mean) * (b - mean)).sum();
+                sum / (levels.len() - lag) as f32 / uneven(&levels).powi(2)
+            };
+            let lasts = (1..levels.len()).find(|lag| alike(*lag) < 0.5).unwrap();
+            [uneven(&levels), lasts as f32 / 10.0]
+        });
+        all.fold([0.0; 2], |sum, one| {
+            [sum[0] + one[0] / 6.0, sum[1] + one[1] / 6.0]
+        })
+    };
+    let [usual, all] = [0.5, 1.0].map(of);
+    assert!((2.4..5.0).contains(&usual[0]), "{usual:?}");
+    assert!((5.0..10.0).contains(&all[0]), "{all:?}");
+    assert!((1.0..6.0).contains(&usual[1]), "{usual:?}");
+}
+
+#[test]
+fn every_knob_turns_its_own_way() {
+    let of = |settings: &[(&str, f32)], knobs: Knobs| -> Vec<Frame> {
+        let mut note = turned(&set(settings), 440.0, 1, RATE, knobs);
+        (0..15 * 48_000).map(|_| note.step()).skip(48_000).collect()
+    };
+    let usual = Knobs::default();
+    let gusts = |drive: f32| uneven(&levels(&of(&[], Knobs { drive, ..usual }), RATE));
+    let [less, more] = [0.5, 2.0].map(gusts);
+    assert!(more > 1.5 * less, "drive: {less} {more}");
+    let steady = [("gusts", 0.0), ("whistle", 0.8), ("brightness", 0.0)];
+    let pitch = |pitch: f32| near(&of(&steady, Knobs { pitch, ..usual }), 880.0);
+    let [down, up] = [-12.0, 12.0].map(pitch);
+    assert!(up > 5.0 * down, "pitch: {down} {up}");
+    let filter = |filter: f32| highs(&of(&[("gusts", 0.0)], Knobs { filter, ..usual }));
+    let [closed, open] = [-2.0, 2.0].map(filter);
+    assert!(open > 1.5 * closed, "filter: {closed} {open}");
+}
+
+/// Close to the highest tone there is, a band is no longer as wide as its formula says for low ones.
+#[test]
+fn a_high_rush_is_as_loud_next_to_its_hiss_as_a_low_one() {
+    for hz in [220.0, 1_760.0, 3_000.0] {
+        let level = |whistle: f32| {
+            let wind = set(&[("gusts", 0.0), ("whistle", whistle), ("brightness", 1.0)]);
+            decibels(loudness(&hear(&wind, hz, 1, 8_000.0, 20.0)))
+        };
+        let apart = level(0.0) - level(1.0);
+        assert!((0.0..2.5).contains(&apart), "{hz} Hz: {apart} dB");
+    }
+}
+
+#[test]
+fn a_whistle_close_to_the_highest_tone_is_as_loud_as_a_low_one() {
+    let whistle = set(&[("gusts", 0.0), ("whistle", 0.5), ("brightness", 0.0)]);
+    let level = |hz: f32| decibels(loudness(&hear(&whistle, hz, 1, 8_000.0, 20.0)));
+    let apart = level(3_000.0) - level(220.0);
+    assert!(apart.abs() < 3.0, "{apart} dB");
 }
 
 #[test]

@@ -3171,7 +3171,7 @@
         "least": 0,
         "most": 1,
         "unit": "share",
-        "usual": 0.4
+        "usual": 0.25
       },
       "whistle": {
         "least": 0,

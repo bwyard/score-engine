@@ -23,6 +23,9 @@ const DARKEST: f32 = 0.5;
 const BRIGHTER: f32 = 6.0;
 /// How loud each saw is on the left. The other way round on the right.
 const LEFT: [f32; VOICES] = [1.38, 0.62, 1.18, 0.9, 1.1, 0.79, 1.27, 0.31];
+/// Where in its wave each saw starts. By chance some notes would be 10 dB louder than others. From here each of the first 16
+/// overtones is within 4 dB of the level of eight saws that are not in step, left and right.
+const STARTS: [f32; VOICES] = [0.0, 0.269, 0.525, 0.517, 0.947, 0.139, 0.164, 0.44];
 /// So that it is about as loud as the other instruments.
 const LEVEL: f32 = 0.3;
 
@@ -76,9 +79,8 @@ pub struct Swarm {
 impl Swarm {
     pub fn start(settings: SwarmSettings, note: Note) -> Self {
         let mut chance = prng_next(note.seed).1;
-        let bees = std::array::from_fn(|_| {
-            let (phase, seed) = prng_next(chance);
-            let (from, seed) = white_noise(seed);
+        let bees = STARTS.map(|phase| {
+            let (from, seed) = white_noise(chance);
             let (place, seed) = Wander::start(from, seed);
             chance = seed;
             Bee {
