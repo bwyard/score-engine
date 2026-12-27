@@ -72,9 +72,9 @@ pub struct Knobs {
     /// the level they usually have. The gain moves with the loudest waves and stands still for a held tone, which so keeps
     /// its shape. The same goes for a high resonance in the settings.
     pub resonance: f32,
-    /// Multiplies how far one sine bends another, from 0 to 4.
+    /// Multiplies how far one sine bends another, and how far a wave is folded, from 0 to 4.
     pub index: f32,
-    /// Multiplies how far oscillators are out of tune, and the spread of rain, from 0 to 4.
+    /// Multiplies how far oscillators are out of tune, and the spread of rain and of a swarm, from 0 to 4.
     pub detune: f32,
     /// Multiplies how hard a drum is pressed, the pressure of a bow or a breath, the density of rain and the gusts of
     /// wind, from 0 to 4.

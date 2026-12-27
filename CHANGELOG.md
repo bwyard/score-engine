@@ -3,6 +3,8 @@
 ## Not yet released
 
 - `wind`: a rush or a whistle of air, in gusts.
+- `swarm`: eight saws that wander around the pitch.
+- `folded`: a sine that folds back on itself.
 
 ## 0.1.0 (2026-12-26)
 

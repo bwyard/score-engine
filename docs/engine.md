@@ -72,6 +72,8 @@ Every instrument of the song language has a voice. Settings follow the original.
 | A wave that goes round in a pipe, kept going by a reed or a jet of air | `blown` |
 | Drops that fall by chance: 12 sines that ring and fade in turn, each with a splash of noise | `rain` |
 | Noise through a narrow band that gusts make louder and higher, another one left and right | `wind` |
+| Eight saws that each wander around the pitch, spread between left and right | `swarm` |
+| A sine that is pushed so far that it folds back, again and again | `folded` |
 | A bar or reed that swings past a magnet pickup | `rhodes`, `wurlitzer` |
 | A plucked string: 40 overtones that each fade at their own pace, worked out from the age of the note | `pluck`, `karplus`, `guitar`, `acoustic-guitar`, `bass-guitar`, `clavinet` |
 | Sines at the pitches of the drawbars | `hammond` |
@@ -82,6 +84,18 @@ The brass and electric pianos are formulas with numbers fitted to recordings:
 - **Brass** follows the curve of Fletcher and Tarnopolsky, ["Blowing pressure, power, and spectrum in trumpet playing"](https://www.phys.unsw.edu.au/music/people/publications/Fletcheretal1999.pdf) (1999): overtones get louder up to a pitch that belongs to the instrument, 1.4 to 1.6 kHz on a trumpet, and quieter above it. The numbers come from the [University of Iowa recordings](https://theremin.music.uiowa.edu/MIS.html). The flugelhorn had no recordings and is a guess between trumpet and horn.
 - **Electric pianos** use the field of a small magnet. Six other formulas were tried, some with more settings, and none was clearly better on keys it had not been fitted to. The numbers come from [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d) by Jeff Learman and the [Wurlitzer EP200](https://github.com/sfzinstruments/GregSullivan.E-Pianos) by Greg Sullivan, both CC BY. No sound of theirs is in this repository.
 - **The clavinet** has the missing overtones its pickup causes, after [a study of the instrument](https://aaltodoc.aalto.fi/items/55f52afb-f5f2-43d4-8c18-617bef3e9eba). The acoustic guitar fades as slowly as the Iowa recordings. The other strings, the organ and the synths follow no recording.
+
+The finished sounds were then compared with 22 recorded notes that no number was fitted to. This is how far their overtones are from the recording on average. "Earlier" is the first version of these instruments, a filtered wave or two FM sines. The last column compares two recordings of the same note: two takes on the trumpet, a loud and a softer hit on the pianos.
+
+| | Earlier | Now | Two recordings |
+|---|---|---|---|
+| Trumpet, 4 notes | 4.7 dB | 1.6 dB | 1.0 dB |
+| Trombone, 4 notes | 5.4 dB | 2.9 dB | |
+| French horn, 5 notes | 6.6 dB | 3.3 dB | |
+| Rhodes, 5 notes | 9.8 dB | 7.5 dB | 5.8 dB |
+| Wurlitzer, 4 notes | 12.9 dB | 6.7 dB | 5.7 dB |
+
+One of the 22 got worse, the G below middle C on the Rhodes: on the recorded piano that bar sits differently from its neighbours. This compares held notes and how they fade, not the first milliseconds.
 
 ### Six operators
 
@@ -146,17 +160,28 @@ With the pitch, `whistle` and `brightness` that fit best, how loud each octave f
 
 `gusts` can move. The movement is multiplied with the setting, as for `density`. Played by hand, the knob `drive` turns the gusts and `filter` the brightness. In a song, a filter that moves is the one behind the wind.
 
-The finished sounds were then compared with 22 recorded notes that no number was fitted to. This is how far their overtones are from the recording on average. "Earlier" is the first version of these instruments, a filtered wave or two FM sines. The last column compares two recordings of the same note: two takes on the trumpet, a loud and a softer hit on the pianos.
+### A swarm
 
-| | Earlier | Now | Two recordings |
-|---|---|---|---|
-| Trumpet, 4 notes | 4.7 dB | 1.6 dB | 1.0 dB |
-| Trombone, 4 notes | 5.4 dB | 2.9 dB | |
-| French horn, 5 notes | 6.6 dB | 3.3 dB | |
-| Rhodes, 5 notes | 9.8 dB | 7.5 dB | 5.8 dB |
-| Wurlitzer, 4 notes | 12.9 dB | 6.7 dB | 5.7 dB |
+`swarm` is eight saws that never stay in one place. In a `supersaw` each is out of tune by an amount that stays.
 
-One of the 22 got worse, the G below middle C on the Rhodes: on the recorded piano that bar sits differently from its neighbours. This compares held notes and how they fade, not the first milliseconds.
+- **`spread` is how far they go from the pitch**: 1.5 semitones as usual, and an octave to either side at 1. It grows with the square, so the lower half goes from one pitch to a wide chorus.
+- **`speed` is how soon each goes somewhere else**: from once in 5 seconds to 10 times a second, and about 1.4 times as usual. Each goes its own way, which comes from the seed of the note.
+- **`brightness`** lets more highs through.
+
+`spread` can move, with `detune`. Played by hand, the knob `detune` turns the spread and `filter` the brightness.
+
+### A folded wave
+
+`folded` starts as nearly a sine. The further it is pushed, the more often its top and bottom fold back, and each fold adds overtones. It follows no machine.
+
+- **`fold` is how far it is pushed**, up to 16.5 radians, which is about ten folds in every wave. It grows with the square, so the first folds have room.
+- **`lean` pushes one side further than the other**, which brings in the even overtones. At 0 there are only odd ones, as in a square wave.
+- **`sweep` is how far the folds follow the envelope**, so a note is brighter at its front.
+- **No false tones.** The fold is a sine too, so the overtones end soon after the number of radians. High notes are pushed only as far as their overtones fit. What is false is at least 45 dB below the note, tested up to 7,000 Hz.
+
+`fold` can move, with `index`: the movement is multiplied with the number of radians. The knob `index` does the same.
+
+### All instruments
 
 `tests/engine/instruments.rs` holds every instrument with a pitch to the same rules: it plays in tune, ends, brings no false low tones on high notes, and is about as loud as the others.
 
@@ -241,8 +266,8 @@ When the next bar is late, the last one plays again. Waves go on through that. S
 | Pitch | In semitones |
 | Filter | In octaves from where it is set. In every note of the instruments made with a filter, else in the first effect |
 | Resonance | Multiplied, in decibels. Where the resonance is a ratio, as in a band-pass, the ratio is. Decibels below 0 go up to 0 |
-| Index | Multiplied: how far one sine bends another in the FM sounds. In `lead` it moves both pairs, and `.modIndex()` sets the first |
-| Detune | Multiplied: how far the waves of pads, supersaws and the like are apart, the operators of `fm6` out of tune, the drops of `rain` from the pitch, and the `ensemble` of a string machine |
+| Index | Multiplied: how far one sine bends another in the FM sounds, and how far `folded` is pushed. In `lead` it moves both pairs, and `.modIndex()` sets the first |
+| Detune | Multiplied: how far the waves of pads, supersaws and the like are apart, the operators of `fm6` out of tune, the drops of `rain` and the saws of a `swarm` from the pitch, and the `ensemble` of a string machine |
 | Drive | Multiplied: how hard the 808 and hard kicks are pressed, the `pressure` of a bow, the `breath` in a pipe, the `density` of rain and the `gusts` of wind. At most the setting itself |
 
 The last four take at most 5 ms too, also into a bar where they do not move.

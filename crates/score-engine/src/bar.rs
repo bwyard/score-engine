@@ -738,12 +738,16 @@ fn can_move(setting: MovementSetting, instrument: Instrument, effects: &[Setting
     match setting {
         MovementSetting::Level | MovementSetting::Pan => true,
         MovementSetting::Pitch => instrument.can_bend(),
-        MovementSetting::Index => matches!(instrument, Instrument::Fm(_) | Instrument::Fm6(_)),
+        MovementSetting::Index => matches!(
+            instrument,
+            Instrument::Fm(_) | Instrument::Fm6(_) | Instrument::Folded(_)
+        ),
         MovementSetting::Detune => matches!(
             instrument,
             Instrument::Stack(_)
                 | Instrument::Fm6(_)
                 | Instrument::Rain(_)
+                | Instrument::Swarm(_)
                 | Instrument::StringMachine(_)
         ),
         MovementSetting::Drive => {

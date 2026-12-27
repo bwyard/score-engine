@@ -29,7 +29,7 @@ const DRUMS: [&str; 20] = [
     "conga",
     "rimshot",
 ];
-const PITCHED: [&str; 39] = [
+const PITCHED: [&str; 41] = [
     "synth",
     "arp",
     "subsynth",
@@ -62,6 +62,8 @@ const PITCHED: [&str; 39] = [
     "stringmachine",
     "rain",
     "wind",
+    "swarm",
+    "folded",
     "pluck",
     "karplus",
     "guitar",
