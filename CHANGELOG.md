@@ -3,6 +3,7 @@
 ## Not yet released
 
 - `wind`: a rush or a whistle of air, in gusts.
+- `bass-303`: `filterType` `diode`, the filter of a TB-303.
 - `swarm`: eight saws that wander around the pitch.
 - `folded`: a sine that folds back on itself.
 

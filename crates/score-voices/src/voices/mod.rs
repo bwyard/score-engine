@@ -9,6 +9,7 @@ mod brass;
 mod clap909;
 mod cowbell808;
 mod cymbal;
+mod diode;
 mod fm;
 mod fm6;
 mod folded;

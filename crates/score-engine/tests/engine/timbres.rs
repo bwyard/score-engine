@@ -137,6 +137,12 @@ fn with_settings() -> impl Iterator<Item = (String, Vec<[f32; 2]>)> {
         ("wurlitzer", "short decay", short, note(220)),
         ("rhodes", "very high", json!({}), note(3_500)),
         ("stab", "resonance", sharp.clone(), note(220)),
+        (
+            "bass-303",
+            "diodes",
+            json!({ "filterType": "diode", "resonance": 20 }),
+            note(55),
+        ),
         ("subsynth", "resonance", sharp, note(220)),
         (
             "subsynth",
