@@ -1,6 +1,6 @@
 # Engine
 
-The engine is everything in `crates`. It uses nothing of the song language or the app, so other programs can use it as well. A test keeps it that way.
+The engine is everything in `crates`. It knows nothing of the programs that use it, and a test keeps it that way.
 
 | | What belongs in it |
 |---|---|
@@ -26,7 +26,7 @@ app thread                    all cores        audio thread, may not allocate or
 - Notes keep the settings they started with. An edit changes the next note, and a note that is already playing carries over the bar line untouched.
 - A removed track rings out. A muted one goes quiet in 5 ms.
 - **Tracks share the work between all cores**, 256 samples at a time, and are then added up in the same order as on one core. So the sound is the same bit for bit, whatever the number of cores.
-- **The audio thread only copies.** `score-device` works 80 ms ahead, or as far as `pnpm play song.js --ahead 40` says. On Windows and macOS its threads go before those of other programs, on Windows through its service for sound. On Linux they do not, because that needs D-Bus. When the computer cannot keep up there is a gap, and `pnpm play` says so.
+- **The audio thread only copies.** `score-device` works 80 ms ahead, or as far as the program that uses it says. On Windows and macOS its threads go before those of other programs, on Windows through its service for sound. On Linux they do not, because that needs D-Bus. When the computer cannot keep up there is a gap, and the engine tells the program.
 - **A late bar is waited for** until 40 ms of sound are left, or twice what the device takes at once when that is more, but never more than half of the time ahead. Then the last bar plays again.
 - **The first buffer of a device is silent.** It can be longer than the time ahead, which would leave a gap in the first moment of the sound.
 - **When the device is gone, playing stops** and says so. When only the default device changes, Windows plays on through the old one and says so. macOS and PipeWire move to the new one.
@@ -34,13 +34,13 @@ app thread                    all cores        audio thread, may not allocate or
 
 ## Notes, scales and chords
 
-`crates/score-theory` reads their names and knows what is in them: `read_note`, `read_key`, `read_chord`, and for a scale the nearest note, a step and the chord on a step. The song language does not keep its own list. A test writes the tables to `fixtures/theory.json` with `SCORE_UPDATE=1`, and `pnpm generate` makes the TypeScript from that file. The same file holds names that both sides have to read the same way.
+`crates/score-theory` reads their names and knows what is in them: `read_note`, `read_key`, `read_chord`, and for a scale the nearest note, a step and the chord on a step. A test writes the tables to `fixtures/theory.json` with `SCORE_UPDATE=1`, and Score Studio makes its TypeScript from that file. The same file holds names that both sides have to read the same way.
 
 ## The list of settings
 
 `Instrument::settings` and `effect_settings` say of every setting what it can be, its unit, and what it is when nobody sets it. They come from the same line of code that reads the setting to play it, so they cannot say something else than what sounds. A test sets everything to its usual value and checks that nothing changes.
 
-`schema/settings.json` is the same list for other languages. A test writes it with `SCORE_UPDATE=1`, and `pnpm generate` makes the ranges of the song language from it. A new setting has to become an option there, or a test asks why not.
+`schema/settings.json` is the same list for other languages. A test writes it with `SCORE_UPDATE=1`, and Score Studio makes the ranges of its song language from it. A new setting has to become an option there, or a test asks why not.
 
 A few have no usual value, because no number stands for it: the `fixed` pitch of an operator, the `decay` of an electric piano, which is two lengths, the `Q` of a `filter`, and what a `sample` does with its end.
 
@@ -277,7 +277,7 @@ They are new, not ported. In the original the bitcrusher did nothing, chorus, fl
 
 A bus is a track that plays no notes. Others play into it, or send it a share of their sound.
 
-- **A sample takes no time to get through.** The engine works out every track first and then the buses, in the order of the bar plan. A bus must come after everything that plays into it, which the resolver takes care of. One that does not is named, and the sound goes to the output.
+- **A sample takes no time to get through.** The engine works out every track first and then the buses, in the order of the bar plan. A bus must come after everything that plays into it, which Score Studio takes care of. One that does not is named, and the sound goes to the output.
 - **A send is taken after the level and ducking of the track.** A track has at most four.
 - **A removed bus rings out**, and a track that rings out stays in its bus, also when both go at once.
 - **Changes of route do not click.** The way a sound no longer goes fades out while the new one fades in. The exception is an edit that turns the way between two buses round: the old way stops at once.
@@ -300,7 +300,7 @@ A bus is a track that plays no notes. Others play into it, or send it a share of
 
 A bar holds at most 128 tracks. The engine has twice as many places, so tracks that an edit takes out ring out beside the new ones.
 
-`pnpm play` and `pnpm render` use all cores. With only a few tracks the work stays on one, because waking the others costs more than it saves.
+Playing and writing a file use all cores. With only a few tracks the work stays on one, because waking the others costs more than it saves.
 
 A chord costs more than a drum. Eight tracks that each play a new chord of four notes on every beat, on the supersaw, pad, guitar, FM synth, organ, trumpet, Rhodes and subsynth, take almost 30% of one core. Part of that is the sixteen notes a track can hold, so that one chord rings into the next. To keep it down, envelopes and filters of instruments with many parts are worked out for every 16th sample, with straight lines in between.
 
@@ -322,4 +322,4 @@ So share a room with `.send('room')` rather than giving every track its own.
 
 Without the higher priority of its threads, the simulated device missed about a fifth of the sound beside 16 busy threads. So 80 ms is the standard, and 40 or 20 ms is for a computer that has little else to do. This was measured on Windows only.
 
-ADR 032 allows 25% of one core for 32 tracks of kick, hi-hat and bass.
+The limit is 25% of one core for 32 tracks of kick, hi-hat and bass.

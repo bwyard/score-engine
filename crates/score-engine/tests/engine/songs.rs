@@ -42,21 +42,14 @@ impl Song {
 }
 
 fn songs() -> Vec<Song> {
-    let songs: Vec<Song> = stored::<BTreeMap<String, Vec<usize>>>("order.json")
+    stored::<BTreeMap<String, Vec<usize>>>("order.json")
         .into_iter()
         .map(|(name, order)| Song {
             distinct: stored(&format!("plans/{name}.json")),
             name,
             order,
         })
-        .collect();
-    let examples = fs::read_dir(fixtures().join("../examples"))
-        .expect("examples")
-        .map(|entry| entry.expect("a readable entry").path())
-        .filter(|path| path.extension().is_some_and(|kind| kind == "js"))
-        .count();
-    assert_eq!(songs.len(), examples, "run pnpm vitest run -u");
-    songs
+        .collect()
 }
 
 fn read(plan: &Value) -> BarPlan {

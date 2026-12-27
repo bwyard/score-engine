@@ -1009,7 +1009,7 @@ mod tests {
 
     #[test]
     fn every_instrument_has_its_own_volume() {
-        // The resolver has the same numbers, and a test there reads the same file.
+        // Score Studio has the same numbers, and a test there reads the same file.
         let volumes: std::collections::BTreeMap<String, f32> =
             serde_json::from_str(include_str!("../../../../fixtures/gains.json"))
                 .expect("a volume for each name");

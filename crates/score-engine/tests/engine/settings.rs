@@ -77,7 +77,7 @@ fn everything() -> Value {
     })
 }
 
-/// The song language is made from this file. Write it again with `SCORE_UPDATE=1`, then run `pnpm generate`.
+/// Other languages read this file. Write it again with `SCORE_UPDATE=1`.
 #[test]
 fn the_list_that_others_read_is_up_to_date() {
     let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../schema/settings.json");

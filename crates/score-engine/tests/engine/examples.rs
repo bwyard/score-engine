@@ -1,20 +1,17 @@
-//! Every example song has to play in full.
+//! Every stored song has to play in full.
 
 use score_engine::{Sounds, prepare};
 use serde_json::Value;
-use std::{fs, path::PathBuf};
+use std::{collections::BTreeMap, fs, path::PathBuf};
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-fn example_names() -> Vec<String> {
-    fs::read_dir(root().join("examples"))
-        .expect("examples exists")
-        .map(|entry| entry.expect("readable entry").path())
-        .filter(|path| path.extension().is_some_and(|kind| kind == "js"))
-        .map(|path| path.file_stem().expect("a name").to_string_lossy().into())
-        .collect()
+fn song_names() -> Vec<String> {
+    let text = fs::read_to_string(root().join("fixtures/order.json")).expect("the stored songs");
+    let order: BTreeMap<String, Vec<usize>> = serde_json::from_str(&text).expect("songs by name");
+    order.into_keys().collect()
 }
 
 fn left_out(name: &str) -> Vec<String> {
@@ -34,8 +31,8 @@ fn left_out(name: &str) -> Vec<String> {
 }
 
 #[test]
-fn every_example_plays_in_full() {
-    let names = example_names();
+fn every_song_plays_in_full() {
+    let names = song_names();
     assert!(names.len() >= 10);
     for name in names {
         assert_eq!(left_out(&name), Vec::<String>::new(), "{name}");

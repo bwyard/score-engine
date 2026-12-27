@@ -278,7 +278,7 @@ dependencies = [
 
 [[package]]
 name = "score-effects"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "prime-osc",
  "prime-random",
@@ -286,7 +286,7 @@ dependencies = [
 
 [[package]]
 name = "score-engine"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "prime-osc",
  "prime-tempo",
@@ -310,7 +310,7 @@ dependencies = [
 
 [[package]]
 name = "score-plan"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -320,7 +320,7 @@ dependencies = [
 
 [[package]]
 name = "score-voices"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "prime-osc",
  "prime-random",

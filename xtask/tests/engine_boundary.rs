@@ -1,5 +1,4 @@
-//! The engine is everything in `crates`. It knows nothing of the song language and the app, so that other programs can
-//! use it and it can move to a repository of its own.
+//! The engine is everything in `crates`. It knows nothing of the programs that use it, and needs no files from elsewhere.
 
 #![allow(clippy::expect_used, reason = "a failure here is a failed test")]
 
@@ -7,14 +6,8 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Folders that the engine shares with the song language, as data.
+/// Folders with data that the tests and other programs read.
 const SHARED: &[&str] = &["fixtures", "schema"];
-
-/// Tests that play the example songs. They stay with the songs when the engine moves.
-const PLAYS_EXAMPLES: &[&str] = &[
-    "crates/score-engine/tests/engine/examples.rs",
-    "crates/score-engine/tests/engine/songs.rs",
-];
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
@@ -76,7 +69,7 @@ fn strangers(manifest: &str, engine: &BTreeSet<String>) -> Vec<String> {
 }
 
 #[test]
-fn the_engine_needs_nothing_of_the_song_language_or_the_app() {
+fn the_engine_needs_nothing_from_elsewhere() {
     let engine = engine();
     assert!(engine.contains("score-engine"));
     let complaints = files(&root().join("crates"))
@@ -90,7 +83,6 @@ fn the_engine_needs_nothing_of_the_song_language_or_the_app() {
                 ways_out(&read(path))
                     .into_iter()
                     .filter(|to| !SHARED.contains(&to.as_str()) && !engine.contains(to))
-                    .filter(|to| to != "examples" || !PLAYS_EXAMPLES.contains(&name.as_str()))
                     .collect()
             } else {
                 Vec::new()
