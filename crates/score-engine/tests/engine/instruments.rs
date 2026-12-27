@@ -28,6 +28,7 @@ const PITCHED: &[&str] = &[
     "hoover",
     "synclead",
     "piano",
+    "mallet",
     "bowed",
     "blown",
     "stringmachine",
@@ -112,6 +113,7 @@ fn they_end() {
         // An organ has no envelope of its own.
         let params = match *instrument {
             "hammond" => json!({}),
+            "mallet" => json!({ "envelope": { "release": 0.1 } }),
             _ => json!({ "envelope": { "decay": 0.3, "release": 0.1 } }),
         };
         let notes = json!([{ "beat": 0, "frequency": 440, "seconds": 0.2 }]);
@@ -124,7 +126,8 @@ fn they_end() {
 #[test]
 fn high_notes_bring_no_false_low_ones() {
     // Bending pitch, an octave below and a sub are meant to be there.
-    let own_lows = ["fmsynth", "hammond", "wobble", "reese", "hoover"];
+    // A wooden bar this high is gone in a tenth of a second, and so short a tone is wide. It has a test of its own.
+    let own_lows = ["fmsynth", "hammond", "wobble", "reese", "hoover", "mallet"];
     for instrument in PITCHED.iter().filter(|name| !own_lows.contains(name)) {
         let notes = json!([{ "beat": 0, "frequency": 3_520, "seconds": 0.8 }]);
         let heard = play(instrument, notes, 0.8);
@@ -179,7 +182,7 @@ fn the_same_note_again_is_as_loud_and_as_deep_as_before() {
             let params = match *instrument {
                 "hammond" => json!({}),
                 "pluck" | "karplus" | "guitar" | "acoustic-guitar" | "bass-guitar" | "clavinet"
-                | "piano" => {
+                | "piano" | "mallet" => {
                     json!({ "envelope": { "release": 0.01 } })
                 }
                 // Its ensemble is there to change the sound from one moment to the next. It has a test of its own.

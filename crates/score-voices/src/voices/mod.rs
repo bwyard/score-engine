@@ -21,6 +21,7 @@ mod kick;
 mod kick808;
 mod kick909;
 mod line;
+mod mallet;
 mod noise;
 mod piano;
 mod pickup;
@@ -36,6 +37,7 @@ mod string_machine;
 mod swarm;
 mod synth;
 mod theremin;
+mod turning;
 mod wander;
 mod waveguide;
 mod wind;
@@ -62,6 +64,7 @@ use hihat808::{Hihat808, Hihat808Settings};
 use kick::{Kick, KickSettings};
 use kick808::{Kick808, Kick808Settings};
 use kick909::{Kick909, Kick909Settings};
+use mallet::{Mallet, MalletSettings};
 use noise::{Noise, NoiseSettings};
 use piano::{Piano, PianoSettings};
 use pickup::{Pickup, PickupSettings};
@@ -84,7 +87,7 @@ use wind::{Wind, WindSettings};
 pub const MOST_NOTES: u32 = 16;
 
 /// Every instrument that plays notes by itself.
-pub const NAMES: [&str; 70] = [
+pub const NAMES: [&str; 71] = [
     "acoustic-guitar",
     "arp",
     "bass-303",
@@ -122,6 +125,7 @@ pub const NAMES: [&str; 70] = [
     "kick909",
     "kickHardcore",
     "kickHardstyle",
+    "mallet",
     "maracas808",
     "noise",
     "pad",
@@ -236,6 +240,8 @@ pub enum Instrument {
     Swarm(SwarmSettings),
     /// A sine that folds back on itself.
     Folded(FoldedSettings),
+    /// Marimba, vibraphone and glockenspiel.
+    Mallet(MalletSettings),
     /// Electric pianos.
     Pickup(PickupSettings),
     /// Pads, supersaws, stabs: oscillators a little out of tune through one filter.
@@ -292,6 +298,7 @@ impl Instrument {
             "wind" => Ok(Self::Wind(WindSettings::read(params))),
             "swarm" => Ok(Self::Swarm(SwarmSettings::read(params))),
             "folded" => Ok(Self::Folded(FoldedSettings::read(params))),
+            "mallet" => Ok(Self::Mallet(MalletSettings::read(params))),
             "sax" => Ok(Self::Sax(SynthSettings::sax(params))),
             "theremin" => Ok(Self::Theremin(ThereminSettings::read(params))),
             "bus" => Ok(Self::Bus),
@@ -332,6 +339,7 @@ impl Instrument {
             | Self::Wind(_)
             | Self::Swarm(_)
             | Self::Folded(_)
+            | Self::Mallet(_)
             | Self::Pickup(_) => 0.25,
             Self::Organ => 0.22,
             Self::Hihat808(_)
@@ -373,6 +381,7 @@ impl Instrument {
             // A plucked string rings out, the lowest ones a few times longer.
             Self::Plucked(settings) => 4.0 * settings.length,
             Self::Piano(settings) => 4.0 * settings.length,
+            Self::Mallet(settings) => settings.seconds(),
             Self::Organ => 0.25,
             _ => 0.0,
         }
@@ -473,6 +482,7 @@ impl Instrument {
             | Self::Wind(_)
             | Self::Swarm(_)
             | Self::Folded(_)
+            | Self::Mallet(_)
             | Self::Pickup(_)
             | Self::Organ => MOST_NOTES,
             _ => 4,
@@ -512,6 +522,7 @@ impl Instrument {
             Self::Wind(settings) => Voice::Wind(Wind::start(*settings, note)),
             Self::Swarm(settings) => Voice::Swarm(Swarm::start(*settings, note)),
             Self::Folded(settings) => Voice::Folded(Folded::start(*settings, note)),
+            Self::Mallet(settings) => Voice::Mallet(Mallet::start(*settings, note)),
             Self::Pickup(settings) => Voice::Pickup(Pickup::start(*settings, note)),
             Self::Organ => Voice::Organ(Organ::start(note)),
             Self::Kick909(settings) => Voice::Kick909(Kick909::start(*settings, note.seed)),
@@ -559,6 +570,7 @@ pub enum Voice {
     Wind(Wind),
     Swarm(Swarm),
     Folded(Folded),
+    Mallet(Mallet),
     Pickup(Pickup),
     Snare(Snare),
     Hihat(Hihat),
@@ -629,6 +641,10 @@ impl Voice {
                 let sound = voice.step(sample_rate, motion);
                 ([sound.unwrap_or(0.0); 2], sound.is_some())
             }
+            Self::Mallet(voice) => {
+                let sound = voice.step(sample_rate, motion);
+                ([sound.unwrap_or(0.0); 2], sound.is_some())
+            }
             Self::Pickup(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
             Self::Kick909(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
             Self::Snare(voice) => mono(voice, |voice| voice.step(sample_rate, motion)),
@@ -666,6 +682,7 @@ impl Voice {
             Self::Theremin(voice) => voice.gate = 0,
             // These fade by how long ago it was.
             Self::Piano(voice) => voice.gate = voice.gate.min(voice.age),
+            Self::Mallet(voice) => voice.gate = voice.gate.min(voice.age),
             Self::Pickup(voice) => voice.gate = voice.gate.min(voice.age),
             Self::Plucked(voice) => voice.gate = voice.gate.min(voice.age),
             Self::Sample(voice) => voice.release(),
@@ -1070,6 +1087,10 @@ mod tests {
         for name in ["guitar", "piano"] {
             let string = instrument(name, &json!({ "envelope": { "decay": 0.5 } }));
             assert_eq!(string.default_seconds(), 2.0, "{name}");
+        }
+        for (kind, seconds) in [("marimba", 3.42), ("vibraphone", 17.0)] {
+            let bar = instrument("mallet", &json!({ "kind": kind }));
+            assert!((bar.default_seconds() - seconds).abs() < 0.1, "{kind}");
         }
         let organ = instrument("hammond", &json!({}));
         assert_eq!(organ.default_seconds(), 0.25, "an organ has no fade");

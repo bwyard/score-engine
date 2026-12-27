@@ -5,13 +5,13 @@
 
 use super::harmonics::HIGHEST;
 use super::line::EVERY;
+use super::turning::Turning;
 use super::{Note, moved, white_noise};
 use crate::convert::{approximate, narrow};
 use crate::motion::Motion;
 use crate::params::Params;
 use crate::sound::Frame;
 use prime_osc::lfo_sine;
-use std::f32::consts::TAU;
 
 const OVERTONES: usize = 32;
 /// The A below middle C, for which the numbers here are.
@@ -93,11 +93,6 @@ fn struck(n: f32, hz: f32, hammer: f32) -> f32 {
     place / n.powf(0.6) * (-n * hz / hammer).exp()
 }
 
-/// The sine and the cosine of a number of turns.
-fn turned(turns: f32) -> [f32; 2] {
-    (turns * TAU).sin_cos().into()
-}
-
 impl Piano {
     pub fn start(settings: PianoSettings, note: Note) -> Self {
         let hz = note.frequency.unwrap_or(MIDDLE);
@@ -150,18 +145,15 @@ impl Piano {
                 continue;
             }
             let change = (next - before) / approximate(EVERY);
-            let [mut sine, mut cosine] = turned(narrow((self.turns * f64::from(ratio)).fract()));
-            let [by_sine, by_cosine] = turned(hz * ratio / sample_rate);
+            let turn = narrow((self.turns * f64::from(ratio)).fract());
+            let mut wave = Turning::from(turn, hz * ratio / sample_rate);
             let aside = if odd { -SPREAD } else { SPREAD };
             let sides = [1.0 - aside, 1.0 + aside];
             let mut now = before;
             for frame in &mut self.ready {
-                let tone = sine * now;
+                let tone = wave.now() * now;
                 *frame = [frame[0] + tone * sides[0], frame[1] + tone * sides[1]];
-                [sine, cosine] = [
-                    sine * by_cosine + cosine * by_sine,
-                    cosine * by_cosine - sine * by_sine,
-                ];
+                wave = wave.next();
                 now += change;
             }
         }

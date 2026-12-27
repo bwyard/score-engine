@@ -37,7 +37,7 @@ const DRUMS: [&str; 28] = [
     "maracas808",
     "cymbal808",
 ];
-const PITCHED: [&str; 41] = [
+const PITCHED: [&str; 42] = [
     "synth",
     "arp",
     "subsynth",
@@ -72,6 +72,7 @@ const PITCHED: [&str; 41] = [
     "wind",
     "swarm",
     "folded",
+    "mallet",
     "pluck",
     "karplus",
     "guitar",
