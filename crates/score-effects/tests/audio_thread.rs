@@ -3,7 +3,7 @@
 use score_effects::{
     Chorus, ChorusSettings, Curve, Distortion, DistortionSettings, Echo, EchoSettings, Flanger,
     FlangerSettings, Grains, GrainsSettings, Limiter, LimiterSettings, Phaser, PhaserSettings,
-    Resonator, ResonatorSettings, Reverb, ReverbSettings,
+    Resonator, ResonatorSettings, Reverb, ReverbSettings, Rotary, RotarySettings,
 };
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -99,6 +99,7 @@ fn turning_every_setting_of_what_bends_and_sweeps_never_allocates_or_frees() {
     let mut chorus = Chorus::new(ChorusSettings::default(), 48_000.0);
     let mut flanger = Flanger::new(FlangerSettings::default(), 48_000.0);
     let mut phaser = Phaser::new(PhaserSettings::default(), 48_000.0);
+    let mut rotary = Rotary::new(RotarySettings::default(), 48_000.0);
     let before = CALLS.with(Cell::get);
     assert!(before > 0, "nothing is counted");
     for n in 0..20_000_u16 {
@@ -132,7 +133,14 @@ fn turning_every_setting_of_what_bends_and_sweeps_never_allocates_or_frees() {
             stages: 12.0 * x,
             feedback: x,
         };
+        let rotary_settings = RotarySettings {
+            amount: x,
+            speed: x,
+            depth: x,
+        };
         distortion.step([x; 2], bent);
+        rotary.step([x; 2], rotary_settings);
+        rotary.step_at([x; 2], rotary_settings, f64::from(x));
         limiter.step([x; 2], limits);
         phaser.step([x; 2], phaser_settings);
         phaser.step_at([x; 2], phaser_settings, f64::from(x));
@@ -146,6 +154,8 @@ fn turning_every_setting_of_what_bends_and_sweeps_never_allocates_or_frees() {
             chorus.silence();
             flanger.silence();
             phaser.silence();
+            rotary.silence();
+            rotary.jump_to(rotary_settings);
             distortion.jump_to(bent);
             limiter.jump_to(limits);
             phaser.jump_to(phaser_settings);

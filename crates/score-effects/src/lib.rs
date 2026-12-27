@@ -1,5 +1,5 @@
-//! Effects, one stereo frame at a time: [`Reverb`], [`Echo`], [`Chorus`], [`Flanger`], [`Phaser`], [`Distortion`],
-//! [`Limiter`], [`Grains`] and [`Resonator`], a body that rings.
+//! Effects, one stereo frame at a time: [`Reverb`], [`Echo`], [`Chorus`], [`Flanger`], [`Phaser`], [`Rotary`],
+//! [`Distortion`], [`Limiter`], [`Grains`] and [`Resonator`], a body that rings.
 //!
 //! An effect takes all of its memory in `new`. After that nothing allocates, so every `step`, `silence` and `jump_to`,
 //! and [`Resonator::strike`], can run on an audio thread. The settings are given with every frame, and a changed one
@@ -51,6 +51,7 @@
 //! | Phaser | rate 0.3, depth 0.5, feedback 0.3 | rate 0.5, depth 1, 8 stages, feedback 0.7 |
 //! | Flanger | rate 0.1, depth 0.3, feedback 0.3 | rate 0.25, depth 1, feedback 0.8 |
 //! | Chorus | rate 0.5, depth 0.3, 2 voices | rate 1.5, depth 0.8, 4 voices |
+//! | Rotary | speed 0, depth 0.4 | speed 1, depth 0.8 |
 //! | Echo | repeats 0.3, amount 0.2 | repeats 0.7, amount 0.5 |
 //! | Reverb | length 1.5, amount 0.15 | length 6, amount 0.5 |
 //! | Limiter | ceiling -1 | ceiling -12 |
@@ -63,8 +64,8 @@
 //! a tone. Distortion makes quiet sounds louder by what `drive` says, and long echoes and rooms add up what is held.
 //! Only a limiter at the end keeps all of that below full level.
 //!
-//! Chorus, flanger and phaser move by a clock of their own. In a song they can go by its time instead, so that they
-//! sound the same whenever it plays. Count the samples in `u64`, because `u32` is full after a day:
+//! Chorus, flanger, phaser and rotary move by a clock of their own. In a song they can go by its time instead, so that
+//! they sound the same whenever it plays. Count the samples in `u64`, because `u32` is full after a day:
 //!
 //! ```
 //! use score_effects::{Chorus, ChorusSettings};
@@ -99,6 +100,7 @@ mod past;
 mod phaser;
 mod resonator;
 mod reverb;
+mod rotary;
 mod sweep;
 #[cfg(test)]
 mod test_support;
@@ -113,6 +115,7 @@ pub use past::Past;
 pub use phaser::{Phaser, PhaserSettings};
 pub use resonator::{Resonator, ResonatorSettings};
 pub use reverb::{Reverb, ReverbSettings};
+pub use rotary::{Rotary, RotarySettings};
 
 /// Left and right.
 pub type Frame = [f32; 2];

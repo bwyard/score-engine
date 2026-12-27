@@ -4,7 +4,7 @@ use crate::bar::pan;
 use crate::convert::{exact, narrow};
 use crate::params::Params;
 use prime_osc::{lfo_sine, lfo_triangle};
-use score_effects::{ChorusSettings, FlangerSettings, PhaserSettings};
+use score_effects::{ChorusSettings, FlangerSettings, PhaserSettings, RotarySettings};
 use score_voices::Frame;
 
 const FASTEST: f32 = 50.0;
@@ -59,6 +59,14 @@ pub fn phaser(params: Params, amount: f32) -> PhaserSettings {
         depth: depth(params),
         stages: params.whole_or("stages", 2.0..=12.0, 4.0),
         feedback: params.number_or("feedback", 0.0..=0.95, 0.3),
+    }
+}
+
+pub fn rotary(params: Params, amount: f32) -> RotarySettings {
+    RotarySettings {
+        amount,
+        speed: params.number_or("speed", 0.0..=1.0, 1.0),
+        depth: depth(params),
     }
 }
 
@@ -159,6 +167,18 @@ mod tests {
             read(json!({ "rate": 2, "depth": 1, "stages": 8, "feedback": 0.9 })),
             expected
         );
+    }
+
+    #[test]
+    fn a_song_sets_the_speaker() {
+        let read = |params: Value| rotary(Params::new(params.as_object().expect("settings")), 1.0);
+        assert_eq!(read(json!({})), RotarySettings::default());
+        let expected = RotarySettings {
+            amount: 1.0,
+            speed: 0.0,
+            depth: 0.9,
+        };
+        assert_eq!(read(json!({ "speed": 0, "depth": 0.9 })), expected);
     }
 
     #[test]

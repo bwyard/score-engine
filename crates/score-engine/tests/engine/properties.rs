@@ -85,6 +85,7 @@ const EFFECTS: &[&str] = &[
     "chorus",
     "flanger",
     "phaser",
+    "rotary",
     "autopan",
     "reverb",
     "sparkle",

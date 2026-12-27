@@ -6,8 +6,8 @@ It is early: version 0.x, used from this repository, and not on crates.io.
 
 | Crate | What it does |
 |---|---|
-| `score-voices` | 60 instruments, one note at a time or many by their keys |
-| `score-effects` | Reverb, delay, chorus, flanger, phaser, distortion, limiter, grains and a body that rings |
+| `score-voices` | The instruments, one note at a time or many by their keys |
+| `score-effects` | Reverb, delay, chorus, flanger, phaser, a speaker that turns, distortion, limiter, grains and a body that rings |
 | `score-theory` | Note names, scales and chords |
 | `score-engine` | Plays bars: many tracks, buses, ducking and movement, on all cores |
 | `score-plan` | The format of a bar, from `schema/bar-plan.schema.json` |

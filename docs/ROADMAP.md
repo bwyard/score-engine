@@ -6,7 +6,6 @@ The engine is for programs that make music. A step is done when a test proves it
 |---|---|---|
 | Next | Measure how many tracks a small ARM computer plays | The tests pass on an emulated one, which says nothing about speed |
 | Next | Use the oscillator sync, ladder filter, wave folder and delay of [Prime](https://github.com/bwyard/prime), once they are published | The maths belongs there |
-| Then | A spinning speaker | A sound that songs ask for and nothing here makes |
 | Then | Effects that leave the dry sound as it is | So that several can work side by side |
 | Later | Buses on several cores | Today they are worked out one after the other |
 | Later | Publish on crates.io | When names and settings have stopped changing |
