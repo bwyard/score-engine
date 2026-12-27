@@ -1,24 +1,10 @@
 //! The acid bass through its diodes, played by hand, next to its usual filter.
 
-#![allow(clippy::unwrap_used, reason = "a failure here is a failed test")]
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    reason = "small known numbers"
-)]
+use crate::common::{RATE, Settings, highs, loudness, named, peak};
+use score_voices::{Frame, Instrument, Key, Knobs, LiveNote};
 
-use score_voices::{Frame, Instrument, Key, Knobs, LiveNote, Setting};
-
-const RATE: f32 = 48_000.0;
-
-fn bass(filter: &str, settings: &[(&str, f32)]) -> Instrument {
-    let all: Vec<(&str, Setting)> = settings
-        .iter()
-        .map(|(name, value)| (*name, (*value).into()))
-        .chain([("filterType", filter.into())])
-        .collect();
-    Instrument::named("bass-303", &all).unwrap()
+fn bass(filter: &str, settings: Settings) -> Instrument {
+    named("bass-303", &[("filterType", filter)], settings)
 }
 
 /// `seconds` of a note that is let go halfway.
@@ -38,30 +24,6 @@ fn hear(instrument: &Instrument, hz: f32, knobs: Knobs, rate: f32, seconds: f32)
             note.step()
         })
         .collect()
-}
-
-fn loudness(sound: &[Frame]) -> f32 {
-    let power: f64 = sound.iter().flatten().map(|x| f64::from(x * x)).sum();
-    (power / (2 * sound.len()) as f64).sqrt() as f32
-}
-
-fn peak(sound: &[Frame]) -> f32 {
-    sound
-        .iter()
-        .flatten()
-        .fold(0.0, |most, x| most.max(x.abs()))
-}
-
-/// How much changes from sample to sample, next to how loud it is.
-fn highs(sound: &[Frame]) -> f32 {
-    let edges: Vec<Frame> = sound
-        .windows(2)
-        .map(|two| match two {
-            [a, b] => [b[0] - a[0], b[1] - a[1]],
-            _ => [0.0; 2],
-        })
-        .collect();
-    loudness(&edges) / loudness(sound)
 }
 
 /// A high resonance is pressed, so there they are softer.
@@ -100,19 +62,20 @@ fn the_filter_knob_and_the_cutoff_open_the_diodes() {
     assert!(1.3 * of(200.0, 0.0) < of(800.0, 0.0));
 }
 
+/// With every mix of the two, which each have too many values for the tests of every instrument.
 #[test]
-fn the_diodes_never_get_too_loud_and_always_end() {
+fn the_diodes_always_end_whatever_the_cutoff_and_the_resonance() {
     for resonance in [0.0, 12.0, 30.0] {
         for cutoff in [1.0, 400.0, 20_000.0] {
             let bass = bass("diode", &[("resonance", resonance), ("cutoff", cutoff)]);
             for rate in [1_000.0, 44_100.0, 192_000.0] {
                 for hz in [1.0, 55.0, 880.0, 20_000.0] {
                     let sound = hear(&bass, hz, Knobs::default(), rate, 2.0);
-                    let name = format!("{resonance} dB, {cutoff} Hz, {hz} Hz at {rate}");
-                    assert!(sound.iter().flatten().all(|x| x.is_finite()), "{name}");
-                    assert!(peak(&sound) < 4.0, "{name}: {}", peak(&sound));
-                    let end = sound.len() - sound.len() / 20;
-                    assert!(peak(&sound[end..]) < 1e-3, "{name} goes on");
+                    let end = &sound[sound.len() - sound.len() / 20..];
+                    assert!(
+                        peak(end) < 1e-3,
+                        "{resonance} dB, {cutoff} Hz, {hz} Hz at {rate} goes on"
+                    );
                 }
             }
         }

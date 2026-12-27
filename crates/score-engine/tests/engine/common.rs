@@ -1,4 +1,5 @@
 use score_engine::{Bar, Engine, Frame, Sound, Sounds, prepare};
+use score_voices::Instrument;
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
@@ -83,7 +84,27 @@ fn own(notes: &Value, number: u64) -> Value {
     notes
 }
 
-/// A test signal that uses every voice and effect. Not music.
+/// How many bars it takes [`everything`] to have played every instrument.
+pub const ROUND: usize = 4;
+
+/// Those that `tracks` leave out, some in each bar.
+fn the_others(tracks: &[Value], number: u64) -> Vec<Value> {
+    let is_there = |name: &str| tracks.iter().any(|track| track["instrument"] == name);
+    Instrument::names()
+        .iter()
+        .filter(|name| !is_there(name))
+        .skip(number as usize % ROUND)
+        .step_by(ROUND)
+        .map(|name| {
+            let notes = json!([{ "beat": 0.25, "frequency": 220, "seconds": 0.3 }]);
+            let mut track = track(&format!("other {name}"), name, json!({}), notes);
+            track["gain"] = json!(0.2);
+            track
+        })
+        .collect()
+}
+
+/// A test signal that uses every effect in each bar, and every instrument in [`ROUND`] of them. Not music.
 pub fn everything(number: u64) -> Value {
     let beats = json!([{ "beat": 0 }, { "beat": 1 }, { "beat": 2 }, { "beat": 3 }]);
     let bass = json!([
@@ -126,12 +147,14 @@ pub fn everything(number: u64) -> Value {
     ducked["effects"] = json!([
         { "effect": "bitcrusher", "params": { "bits": 8 } },
         { "effect": "phaser", "params": {} },
+        { "effect": "saturation", "params": {} },
         { "effect": "gate", "params": {} }
     ]);
     let mut sax = track("sax", "sax", json!({}), bass.clone());
     sax["effects"] = json!([
         { "effect": "flanger", "params": {} },
         { "effect": "autopan", "params": {} },
+        { "effect": "rotary", "params": {} },
         { "effect": "stereo-widener", "params": { "width": 1.6 } }
     ]);
     let mut kick = track("kick", "kick909", json!({}), beats.clone());
@@ -148,43 +171,42 @@ pub fn everything(number: u64) -> Value {
     space["effects"] =
         json!([{ "effect": "reverb", "params": { "size": 0.2 * (number % 5) as f64, "mix": 1 } }]);
     let [sample, stretched] = samples(number);
-    plan(
-        number,
-        vec![
-            kick,
-            track("hat", "hihat808", json!({ "decay": 0.7 }), beats),
-            ducked,
-            track("body", "kick", json!({}), json!([{ "beat": 2.5 }])),
-            track(
-                "snare",
-                "snare",
-                json!({}),
-                json!([{ "beat": 1 }, { "beat": 3 }]),
-            ),
-            track("noise", "hihat", json!({}), json!([{ "beat": 0.5 }])),
-            sax,
-            sample,
-            stretched,
-            drone,
-            synth,
-            track("kick808", "kick808", json!({}), json!([{ "beat": 0 }])),
-            track("snare909", "snare909", json!({}), json!([{ "beat": 1 }])),
-            track("clap", "clap909", json!({}), json!([{ "beat": 3 }])),
-            track(
-                "cowbell",
-                "cowbell808",
-                json!({}),
-                json!([{ "beat": 2.75 }]),
-            ),
-            track("stack", "wobble", json!({}), bass.clone()),
-            track("morph", "wavetable", json!({}), bass.clone()),
-            track("fm", "dx7-lead", json!({}), own(&bass, number)),
-            track("string", "guitar", json!({}), bass.clone()),
-            track("organ", "hammond", json!({}), bass),
-            drums,
-            space,
-        ],
-    )
+    let tracks = vec![
+        kick,
+        track("hat", "hihat808", json!({ "decay": 0.7 }), beats),
+        ducked,
+        track("body", "kick", json!({}), json!([{ "beat": 2.5 }])),
+        track(
+            "snare",
+            "snare",
+            json!({}),
+            json!([{ "beat": 1 }, { "beat": 3 }]),
+        ),
+        track("noise", "hihat", json!({}), json!([{ "beat": 0.5 }])),
+        sax,
+        sample,
+        stretched,
+        drone,
+        synth,
+        track("kick808", "kick808", json!({}), json!([{ "beat": 0 }])),
+        track("snare909", "snare909", json!({}), json!([{ "beat": 1 }])),
+        track("clap", "clap909", json!({}), json!([{ "beat": 3 }])),
+        track(
+            "cowbell",
+            "cowbell808",
+            json!({}),
+            json!([{ "beat": 2.75 }]),
+        ),
+        track("stack", "wobble", json!({}), bass.clone()),
+        track("morph", "wavetable", json!({}), bass.clone()),
+        track("fm", "dx7-lead", json!({}), own(&bass, number)),
+        track("string", "guitar", json!({}), bass.clone()),
+        track("organ", "hammond", json!({}), bass),
+        drums,
+        space,
+    ];
+    let others = the_others(&tracks, number);
+    plan(number, [tracks, others].concat())
 }
 
 /// Says which frame is the first that differs, instead of printing every sample.

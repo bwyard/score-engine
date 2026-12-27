@@ -3,86 +3,11 @@
 use crate::common::{SAMPLE_RATE, at, bar, frames, plan, track};
 use prime_signal::{SvfState, svf_step};
 use score_engine::Engine;
+use score_voices::{Accepts, Instrument, Knobs, Usual};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::{env, fs, path::PathBuf};
 
-const DRUMS: [&str; 28] = [
-    "kick",
-    "kick808",
-    "kickHardstyle",
-    "kickHardcore",
-    "kick909",
-    "snare",
-    "snare909",
-    "clap909",
-    "cowbell808",
-    "hihat808",
-    "hihatopen808",
-    "hihat909",
-    "hihatopen909",
-    "crash",
-    "ride",
-    "shaker",
-    "tambourine",
-    "tom",
-    "conga",
-    "rimshot",
-    "snare808",
-    "clap808",
-    "tom808",
-    "conga808",
-    "rimshot808",
-    "claves808",
-    "maracas808",
-    "cymbal808",
-];
-const PITCHED: [&str; 42] = [
-    "synth",
-    "arp",
-    "subsynth",
-    "supersaw",
-    "pad",
-    "wobble",
-    "stab",
-    "wavetable",
-    "bass-303",
-    "sax",
-    "theremin",
-    "trumpet",
-    "trombone",
-    "french-horn",
-    "flugelhorn",
-    "fmsynth",
-    "rhodes",
-    "wurlitzer",
-    "dx7-lead",
-    "fm6",
-    "reese",
-    "bass808",
-    "donk",
-    "noise",
-    "hoover",
-    "synclead",
-    "piano",
-    "bowed",
-    "blown",
-    "stringmachine",
-    "rain",
-    "wind",
-    "swarm",
-    "folded",
-    "mallet",
-    "pluck",
-    "karplus",
-    "guitar",
-    "acoustic-guitar",
-    "bass-guitar",
-    "clavinet",
-    "hammond",
-];
-/// All but the one it has without a name.
-const FM6_SOUNDS: [&str; 5] = ["bell", "bass", "organ", "brass", "pluck"];
 const BANDS: [f32; 10] = [
     40.0, 80.0, 160.0, 320.0, 640.0, 1_280.0, 2_560.0, 5_120.0, 10_240.0, 16_000.0,
 ];
@@ -162,19 +87,51 @@ fn with_settings() -> impl Iterator<Item = (String, Vec<[f32; 2]>)> {
     ]
     .into_iter()
     .map(|(name, what, params, note)| (format!("{name}, {what}"), play(name, params, note)))
-    .chain(FM6_SOUNDS.map(|sound| {
+    .chain(sounds().into_iter().map(|(name, sound)| {
         // Softer than usual, so that how much a sound listens to that counts too.
         let note = json!({ "beat": 0, "frequency": 220, "velocity": 0.5 });
+        let (setting, word) = sound;
         (
-            format!("fm6, {sound}"),
-            play("fm6", json!({ "sound": sound }), note),
+            format!("{name}, {word}"),
+            play(name, json!({ setting: word }), note),
         )
     }))
 }
 
+/// The other instruments that some have within them. Which one it is without a name is stored as the instrument itself.
+fn sounds() -> Vec<(&'static str, (String, String))> {
+    let of = |name: &&'static str| {
+        let settings = Instrument::settings(name).expect("an instrument");
+        let name = *name;
+        settings
+            .into_iter()
+            .filter(|(setting, _)| ["kind", "sound"].contains(&setting.as_str()))
+            .flat_map(move |(setting, listed)| {
+                let Accepts::Words(words) = listed.accepts else {
+                    panic!("{name} has a {setting} that is no word");
+                };
+                words
+                    .into_iter()
+                    .filter(move |word| listed.usual != Some(Usual::Word(word.clone())))
+                    .map(move |word| (name, (setting.clone(), word)))
+            })
+    };
+    Instrument::names().iter().flat_map(of).collect()
+}
+
+/// A drum has a pitch of its own, so there is no wave of it at another one.
+fn is_drum(name: &str) -> bool {
+    let instrument = Instrument::named(name, &[]).expect("an instrument");
+    instrument.wave(Knobs::default()).is_none()
+}
+
 fn prints() -> BTreeMap<String, Vec<f64>> {
-    let drums = DRUMS.map(|name| (name.to_owned(), play(name, json!({}), json!({ "beat": 0 }))));
-    let pitched = PITCHED.into_iter().flat_map(|name| {
+    let (drums, pitched): (Vec<&str>, Vec<&str>) =
+        Instrument::names().iter().partition(|name| is_drum(name));
+    let drums = drums
+        .into_iter()
+        .map(|name| (name.to_owned(), play(name, json!({}), json!({ "beat": 0 }))));
+    let pitched = pitched.into_iter().flat_map(|name| {
         // One as long as the song says, and one as long as the instrument says.
         [
             (110, json!({ "beat": 0, "frequency": 110, "seconds": 0.35 })),

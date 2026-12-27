@@ -31,6 +31,7 @@ fn shares(part: &[f32], edges: &[u32]) -> Vec<f64> {
 }
 
 fn assert_near(what: &str, heard: &[f64], recorded: &[f64], allowed: f64) {
+    assert_eq!(heard.len(), recorded.len(), "{what}");
     for (place, (heard, recorded)) in heard.iter().zip(recorded).enumerate() {
         assert!(
             (heard - recorded).abs() < allowed,
@@ -330,7 +331,8 @@ fn band(heard: &[f32], range: std::ops::Range<u32>, from: f32) -> f64 {
     decibels(power(&heard[at(from)..at(from + 0.1)], range))
 }
 
-/// The knob of the decay only moves the lower band and what is left of the others.
+/// The knob of the decay only moves the lower band and what is left of the others. A short one was measured for as long
+/// as the recording can be told from its noise.
 #[test]
 fn the_low_ring_of_a_cymbal_outlasts_its_hiss() {
     let when = [0.1, 0.2, 0.4, 0.6, 0.8, 1.1];
@@ -358,6 +360,7 @@ fn the_low_ring_of_a_cymbal_outlasts_its_hiss() {
             let start = band(&heard, range.clone(), 0.0);
             let found: Vec<f64> = when
                 .iter()
+                .take(recorded.len())
                 .map(|from| band(&heard, range.clone(), *from) - start)
                 .collect();
             assert_near(
