@@ -1,39 +1,11 @@
 //! Wind, played by hand: its gusts and its whistle, and what comes out whatever the settings.
 
-#![allow(clippy::unwrap_used, reason = "a failure here is a failed test")]
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    reason = "small known numbers"
-)]
-
-use score_voices::{Frame, Instrument, Key, Knobs, LiveNote, Setting};
+use crate::common::{self, RATE, Settings, decibels, highs, loudness, press};
+use score_voices::{Frame, Instrument, Key, Knobs, LiveNote};
 use std::f32::consts::TAU;
 
-const RATE: f32 = 48_000.0;
-const NAMES: [&str; 4] = ["gusts", "speed", "whistle", "brightness"];
-
-fn set(settings: &[(&str, f32)]) -> Instrument {
-    let all: Vec<(&str, Setting)> = settings
-        .iter()
-        .map(|(name, value)| (*name, (*value).into()))
-        .collect();
-    Instrument::named("wind", &all).unwrap()
-}
-
-/// As it is, and all settings at each of their ends.
-fn ways() -> Vec<(String, Instrument)> {
-    let ends = (0..16_u8).map(|ends| -> Vec<(&str, f32)> {
-        (0..)
-            .zip(NAMES)
-            .map(|(place, name)| (name, f32::from(ends >> place & 1)))
-            .collect()
-    });
-    std::iter::once(Vec::new())
-        .chain(ends)
-        .map(|settings| (format!("{settings:?}"), set(&settings)))
-        .collect()
+fn set(settings: Settings) -> Instrument {
+    common::set("wind", settings)
 }
 
 fn turned(instrument: &Instrument, hz: f32, seed: u32, rate: f32, knobs: Knobs) -> LiveNote {
@@ -45,10 +17,6 @@ fn turned(instrument: &Instrument, hz: f32, seed: u32, rate: f32, knobs: Knobs) 
     LiveNote::start(instrument, key, knobs, rate)
 }
 
-fn press(instrument: &Instrument, hz: f32, seed: u32, rate: f32) -> LiveNote {
-    turned(instrument, hz, seed, rate, Knobs::default())
-}
-
 /// `seconds` of a note, after the one in which it rises.
 fn hear(instrument: &Instrument, hz: f32, seed: u32, rate: f32, seconds: f32) -> Vec<Frame> {
     let mut note = press(instrument, hz, seed, rate);
@@ -56,22 +24,6 @@ fn hear(instrument: &Instrument, hz: f32, seed: u32, rate: f32, seconds: f32) ->
         .map(|_| note.step())
         .skip(rate as usize)
         .collect()
-}
-
-fn loudness(sound: &[Frame]) -> f32 {
-    let power: f64 = sound.iter().flatten().map(|x| f64::from(x * x)).sum();
-    (power / (2 * sound.len()) as f64).sqrt() as f32
-}
-
-fn decibels(ratio: f32) -> f32 {
-    20.0 * ratio.log10()
-}
-
-fn peak(sound: &[Frame]) -> f32 {
-    sound
-        .iter()
-        .flatten()
-        .fold(0.0, |most, x| most.max(x.abs()))
 }
 
 /// The part of the sound that is within a few hertz of a pitch: its level there, block by block, against all of it.
@@ -93,16 +45,6 @@ fn near(sound: &[Frame], hz: f32) -> f32 {
     (blocks.iter().sum::<f32>() / blocks.len() as f32).sqrt() / loudness(sound)
 }
 
-/// How much changes from sample to sample: 6 dB more for every octave up.
-fn highs(sound: &[Frame]) -> f32 {
-    let edges: Vec<Frame> = sound
-        .iter()
-        .zip(sound.iter().skip(1))
-        .map(|(a, b)| [b[0] - a[0], b[1] - a[1]])
-        .collect();
-    loudness(&edges) / loudness(sound)
-}
-
 /// The levels of every tenth of a second, in decibels.
 fn levels(sound: &[Frame], rate: f32) -> Vec<f32> {
     sound
@@ -116,19 +58,6 @@ fn uneven(levels: &[f32]) -> f32 {
     let mean = levels.iter().sum::<f32>() / levels.len() as f32;
     let far: f32 = levels.iter().map(|level| (level - mean).powi(2)).sum();
     (far / levels.len() as f32).sqrt()
-}
-
-#[test]
-fn a_seed_always_gives_the_same_wind_and_another_seed_another() {
-    let sound = |seed: u32| hear(&set(&[]), 440.0, seed, RATE, 1.0);
-    let one = sound(3);
-    assert!(sound(3).iter().eq(&one));
-    let apart: Vec<Frame> = one
-        .iter()
-        .zip(&sound(4))
-        .map(|(a, b)| [a[0] - b[0], a[1] - b[1]])
-        .collect();
-    assert!(loudness(&apart) > 0.8 * loudness(&one));
 }
 
 #[test]
@@ -324,29 +253,6 @@ fn the_gusts_come_at_the_same_time_at_every_sample_rate() {
     for rate in [8_000.0, 96_000.0] {
         let apart: Vec<f32> = usual.iter().zip(of(rate)).map(|(a, b)| a - b).collect();
         assert!(uneven(&apart) < 0.35 * uneven(&usual), "{rate}: {apart:?}");
-    }
-}
-
-#[test]
-fn it_never_gets_too_loud_and_always_ends() {
-    for (name, wind) in ways() {
-        for rate in [1_000.0, 44_100.0, 192_000.0] {
-            for hz in [1.0, 27.5, 440.0, 4_186.0, 20_000.0] {
-                let mut note = press(&wind, hz, 9, rate);
-                let mut hear = |seconds: f32| -> Vec<Frame> {
-                    (0..(seconds * rate) as usize)
-                        .map(|_| note.step())
-                        .collect()
-                };
-                let held = hear(3.0);
-                assert!(held.iter().flatten().all(|x| x.is_finite()));
-                assert!(peak(&held) < 1.0, "{name} {hz} at {rate}: {}", peak(&held));
-                note.release();
-                let after: Vec<Frame> = (0..(1.2 * rate) as usize).map(|_| note.step()).collect();
-                assert!(note.is_over(), "{name}");
-                assert!(peak(&after) < 1.0);
-            }
-        }
     }
 }
 

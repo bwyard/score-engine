@@ -1,0 +1,175 @@
+//! What is true of every instrument, with every setting it has. A new one is in here by itself.
+
+use crate::common::{RATE, apart, decibels, hear, loudness, peak, press, set};
+use score_voices::{Accepts, Instrument, Setting};
+
+type Way = Vec<(String, Choice)>;
+
+#[derive(Clone, Debug)]
+enum Choice {
+    Number(f32),
+    Word(String),
+    Switch(bool),
+}
+
+impl Choice {
+    fn setting(&self) -> Setting<'_> {
+        match self {
+            Self::Number(number) => (*number).into(),
+            Self::Word(word) => word.as_str().into(),
+            Self::Switch(is_on) => (*is_on).into(),
+        }
+    }
+}
+
+/// A second at most, so that a note ends while one waits for it.
+fn ends(accepts: &Accepts) -> Vec<Choice> {
+    match accepts {
+        Accepts::Number(range) | Accepts::Whole(range) => [*range.start(), *range.end()]
+            .map(|end| Choice::Number(if end == 60.0 { 1.0 } else { end }))
+            .into(),
+        Accepts::Numbers(numbers) => numbers.iter().copied().map(Choice::Number).collect(),
+        Accepts::Words(words) => words.iter().cloned().map(Choice::Word).collect(),
+        Accepts::Switch => [false, true].map(Choice::Switch).into(),
+        other => panic!("{other:?} is new"),
+    }
+}
+
+/// As it is, each setting at each of its ends, and every mix of the ends of those that are a share or a word.
+fn ways(name: &str) -> Vec<Way> {
+    let settings = Instrument::settings(name).expect("an instrument");
+    // What is inside a group, as the six operators of an FM, has more mixes than one can try.
+    let is_mixed = |name: &str, accepts: &Accepts| {
+        !name.contains('.')
+            && match accepts {
+                Accepts::Number(range) => *range == (0.0..=1.0),
+                accepts => matches!(accepts, Accepts::Words(_)),
+            }
+    };
+    let alone = settings.iter().flat_map(|(name, listed)| {
+        ends(&listed.accepts)
+            .into_iter()
+            .map(|end| vec![(name.clone(), end)])
+    });
+    let mixed = settings
+        .iter()
+        .filter(|(name, listed)| is_mixed(name, &listed.accepts))
+        .fold(vec![Way::new()], |ways, (name, listed)| {
+            let ends = ends(&listed.accepts);
+            ways.iter()
+                .flat_map(|way| {
+                    ends.iter()
+                        .map(|end| [way.clone(), vec![(name.clone(), end.clone())]].concat())
+                })
+                .collect()
+        });
+    std::iter::once(Way::new())
+        .chain(alone)
+        .chain(mixed)
+        .collect()
+}
+
+fn made(name: &str, way: &Way) -> Instrument {
+    let settings: Vec<(&str, Setting)> = way
+        .iter()
+        .map(|(name, choice)| (name.as_str(), choice.setting()))
+        .collect();
+    Instrument::named(name, &settings).unwrap_or_else(|error| panic!("{name} {way:?}: {error}"))
+}
+
+/// On four threads, as one alone would take minutes.
+fn for_every(check: impl Fn(&'static str) + Sync) {
+    let check = &check;
+    std::thread::scope(|threads| {
+        for first in 0..4 {
+            threads.spawn(move || {
+                for name in Instrument::names().iter().skip(first).step_by(4) {
+                    check(name);
+                }
+            });
+        }
+    });
+}
+
+/// The level that no note of it passes, where that is more than 1. At 2.2 a note is held back, so those get as loud as one
+/// can be.
+const LOUD: [(&str, f32); 13] = [
+    ("bass-303", 2.2),
+    ("clap808", 1.1),
+    ("clap909", 1.2),
+    ("cowbell808", 1.8),
+    ("cymbal808", 2.2),
+    ("kick909", 2.2),
+    ("maracas808", 1.4),
+    // Drops at 1 Hz all swing together.
+    ("rain", 1.4),
+    ("rimshot", 1.5),
+    ("sax", 1.5),
+    ("snare808", 1.1),
+    ("snare909", 1.4),
+    ("tom", 1.4),
+];
+
+/// The first is so low that nothing above 500 Hz fits. How many seconds a key is held is enough for the slow gusts of the
+/// wind there, and little where a second takes long to work out.
+const RATES: [(f32, f32); 3] = [(1_000.0, 3.0), (44_100.0, 0.25), (192_000.0, 0.1)];
+
+/// A voice that makes what is not a number ends the program, see `LiveNote::step`.
+#[test]
+fn it_never_gets_too_loud_and_always_ends() {
+    for_every(|name| {
+        let loud = LOUD.iter().find(|(loud, _)| *loud == name);
+        let most = loud.map_or(1.0, |(_, most)| *most);
+        for way in ways(name) {
+            let instrument = made(name, &way);
+            // The highest rate takes long, so the mixes do without.
+            let rates = if way.len() < 2 { 3 } else { 2 };
+            for (rate, seconds) in RATES.into_iter().take(rates) {
+                for hz in [1.0, 27.5, 440.0, 4_186.0, 20_000.0] {
+                    let what = format!("{name} {way:?}, {hz} Hz at {rate}");
+                    let mut note = press(&instrument, hz, 9, rate);
+                    let held = peak(&hear(&mut note, (seconds * rate) as usize));
+                    note.release();
+                    // No setting here is longer than a second.
+                    let after = (0..(2.5 * rate) as usize)
+                        .map_while(|_| (!note.is_over()).then(|| peak(&note.step())))
+                        .fold(0.0, f32::max);
+                    assert!(note.is_over(), "{what} goes on");
+                    assert!(held.max(after) <= most, "{what}: {held}, {after} let go");
+                }
+            }
+        }
+    });
+}
+
+/// Those that are nothing but chance, so that no two notes are alike.
+const BY_CHANCE: [&str; 3] = ["rain", "swarm", "wind"];
+
+#[test]
+fn a_seed_always_gives_the_same_sound() {
+    for_every(|name| {
+        let sound = |seed: u32| hear(&mut press(&set(name, &[]), 220.0, seed, RATE), 48_000);
+        let one = sound(3);
+        assert!(sound(3) == one, "{name}");
+        if BY_CHANCE.contains(&name) {
+            let other = loudness(&apart(&one, &sound(4))) / loudness(&one);
+            assert!(other > 0.8, "{name}: {other}");
+        }
+    });
+}
+
+/// Seven saws, of which the two that are furthest from the pitch are both on the left.
+const LEFT: [&str; 4] = ["hoover", "stab", "supersaw", "wavetable"];
+
+#[test]
+fn it_is_about_as_loud_on_both_sides() {
+    for_every(|name| {
+        let sound = hear(&mut press(&set(name, &[]), 220.0, 1, RATE), 480_000);
+        let [left, right] = [0, 1].map(|side| {
+            let side: Vec<f32> = sound.iter().map(|frame| frame[side]).collect();
+            decibels(loudness(&side))
+        });
+        let most = if LEFT.contains(&name) { 5.5 } else { 1.0 };
+        assert!((left - right).abs() < most, "{name}: {left} and {right} dB");
+    });
+}

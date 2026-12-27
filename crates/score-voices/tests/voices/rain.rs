@@ -1,87 +1,17 @@
 //! Rain, played by hand: the drops, and what comes out whatever the settings.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::indexing_slicing,
-    reason = "a failure here is a failed test"
-)]
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::float_cmp,
-    reason = "small known numbers, and exact comparisons on purpose"
-)]
-
-use score_voices::{Frame, Instrument, Key, Knobs, LiveNote, Setting};
+use crate::common::{self, RATE, Settings, at, hear, loudness, peak, press};
+use score_voices::{Frame, Instrument};
 use std::f32::consts::TAU;
 
-const RATE: f32 = 48_000.0;
-const NAMES: [&str; 4] = ["density", "spread", "ring", "brightness"];
-
-fn set(settings: &[(&str, f32)]) -> Instrument {
-    let all: Vec<(&str, Setting)> = settings
-        .iter()
-        .map(|(name, value)| (*name, (*value).into()))
-        .collect();
-    Instrument::named("rain", &all).unwrap()
-}
-
-/// As it is, and all settings at each of their ends.
-fn ways() -> Vec<(String, Instrument)> {
-    let ends = (0..16_u8).map(|ends| -> Vec<(&str, f32)> {
-        let end = |place: usize| f32::from(ends >> place & 1);
-        (0..)
-            .zip(NAMES)
-            .map(|(place, name)| (name, end(place)))
-            .collect()
-    });
-    std::iter::once(Vec::new())
-        .chain(ends)
-        .map(|settings| (format!("{settings:?}"), set(&settings)))
-        .collect()
-}
-
-fn press(instrument: &Instrument, hz: f32, seed: u32, rate: f32) -> LiveNote {
-    let key = Key {
-        hz: Some(hz),
-        velocity: 1.0,
-        seed,
-    };
-    LiveNote::start(instrument, key, Knobs::default(), rate)
-}
-
-fn hear(note: &mut LiveNote, count: usize) -> Vec<Frame> {
-    (0..count).map(|_| note.step()).collect()
-}
-
-fn loudness(sound: &[Frame]) -> f32 {
-    let power: f64 = sound.iter().flatten().map(|x| f64::from(x * x)).sum();
-    (power / (2 * sound.len()) as f64).sqrt() as f32
-}
-
-fn peak(sound: &[Frame]) -> f32 {
-    sound
-        .iter()
-        .flatten()
-        .fold(0.0, |most, x| most.max(x.abs()))
+fn set(settings: Settings) -> Instrument {
+    common::set("rain", settings)
 }
 
 /// How many drops there are: a dull, short click each, so the sound falls silent in between.
 fn drops(sound: &[Frame]) -> usize {
     let blocks: Vec<bool> = sound.chunks(240).map(|block| peak(block) > 0.01).collect();
     blocks.windows(2).filter(|two| two[1] && !two[0]).count() + usize::from(blocks[0])
-}
-
-/// The level at one pitch.
-fn at(sound: &[Frame], hz: f32) -> f32 {
-    let [sine, cosine] = (0_u16..)
-        .zip(sound)
-        .fold([0.0; 2], |[s, c], (n, [left, _])| {
-            let (sine, cosine) = (TAU * (hz * f32::from(n) / RATE).fract()).sin_cos();
-            [s + left * sine, c + left * cosine]
-        });
-    sine.hypot(cosine) / sound.len() as f32
 }
 
 #[test]
@@ -116,21 +46,6 @@ fn the_first_drop_falls_at_once_at_the_pitch_of_the_note() {
             "{seed}"
         );
     }
-}
-
-#[test]
-fn a_seed_always_gives_the_same_drops_and_another_seed_others() {
-    let rain = set(&[]);
-    let sound = |seed: u32| hear(&mut press(&rain, 880.0, seed, RATE), 48_000);
-    let again = sound(3);
-    assert!(sound(3).iter().eq(&again));
-    let (a, b) = (sound(3), sound(4));
-    let apart: Vec<Frame> = a
-        .iter()
-        .zip(&b)
-        .map(|(a, b)| [a[0] - b[0], a[1] - b[1]])
-        .collect();
-    assert!(loudness(&apart) > 0.8 * loudness(&a));
 }
 
 #[test]
@@ -211,26 +126,6 @@ fn a_downpour_is_about_as_loud_as_a_few_drops() {
     }
 }
 
-#[test]
-fn it_never_gets_too_loud_and_always_ends() {
-    for (name, rain) in ways() {
-        for rate in [1_000.0, 44_100.0, 192_000.0] {
-            for hz in [1.0, 27.5, 440.0, 4_186.0, 20_000.0] {
-                let mut note = press(&rain, hz, 9, rate);
-                let held = hear(&mut note, (rate / 2.0) as usize);
-                assert!(held.iter().flatten().all(|x| x.is_finite()));
-                // Drops at 1 Hz all swing together.
-                let most = if hz < 20.0 { 1.4 } else { 1.0 };
-                assert!(peak(&held) < most, "{name} {hz} at {rate}: {}", peak(&held));
-                note.release();
-                let after = hear(&mut note, (0.5 * rate) as usize);
-                assert!(note.is_over(), "{name}");
-                assert!(peak(&after) < most);
-            }
-        }
-    }
-}
-
 /// In a downpour every drop lands on one that still rings.
 #[test]
 fn a_drop_on_a_ringing_one_does_not_click() {
@@ -244,19 +139,4 @@ fn a_drop_on_a_ringing_one_does_not_click() {
         let sine = TAU * 4.0 * hz / RATE * peak(&sound);
         assert!(jump < sine, "{hz}: {jump} and {sine}");
     }
-}
-
-#[test]
-fn it_is_heard_on_both_sides_and_as_loud_on_each() {
-    let sound = hear(&mut press(&set(&[]), 880.0, 1, RATE), 480_000);
-    let side = |side: usize| {
-        loudness(
-            &sound
-                .iter()
-                .map(|frame| [frame[side]; 2])
-                .collect::<Vec<_>>(),
-        )
-    };
-    let ratio = side(0) / side(1);
-    assert!((0.8..1.25).contains(&ratio), "{ratio}");
 }

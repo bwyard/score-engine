@@ -1,8 +1,5 @@
 //! The wave of an instrument, to draw.
 
-#![allow(clippy::unwrap_used, reason = "a failure here is a failed test")]
-#![allow(clippy::indexing_slicing, reason = "the lengths are known")]
-
 use score_voices::{Instrument, Knobs, Setting};
 use std::f32::consts::TAU;
 

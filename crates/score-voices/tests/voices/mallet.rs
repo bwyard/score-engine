@@ -1,49 +1,25 @@
 //! A struck bar, played by hand: its tones and how they fade, each of its settings, and what comes out whatever they are.
 
-#![allow(clippy::unwrap_used, reason = "a failure here is a failed test")]
-#![allow(clippy::indexing_slicing, reason = "the lengths are known")]
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    reason = "small known numbers"
-)]
-
-use score_voices::{Frame, Instrument, Key, Knobs, LiveNote, Setting};
+use crate::common::{self, RATE, Settings, hann, hit, left, named, peak};
+use score_voices::{Frame, Instrument, Knobs, LiveNote};
 use std::f64::consts::TAU;
 
-const RATE: f32 = 48_000.0;
-const KINDS: [&str; 3] = ["marimba", "vibraphone", "glockenspiel"];
-const SHARES: [&str; 6] = ["hardness", "position", "ring", "tremolo", "speed", "touch"];
-
-type Settings<'a> = &'a [(&'a str, f32)];
-
 fn set(kind: &str, settings: Settings) -> Instrument {
-    let numbers = settings
-        .iter()
-        .map(|(name, value)| (*name, (*value).into()));
-    let all: Vec<(&str, Setting)> = numbers.chain([("kind", kind.into())]).collect();
-    Instrument::named("mallet", &all).unwrap()
-}
-
-fn press(instrument: &Instrument, hz: f32, velocity: f32, seed: u32, rate: f32) -> LiveNote {
-    let key = Key {
-        hz: Some(hz),
-        velocity,
-        seed,
-    };
-    LiveNote::start(instrument, key, Knobs::default(), rate)
+    named("mallet", &[("kind", kind)], settings)
 }
 
 fn hear(note: &mut LiveNote, rate: f32, seconds: f32) -> Vec<f32> {
-    (0..(seconds * rate) as usize)
-        .map(|_| note.step()[0])
-        .collect()
+    left(&common::hear(note, (seconds * rate) as usize))
 }
 
+fn loudness(sound: &[f32]) -> f64 {
+    decibels(common::loudness(sound).into())
+}
+
+const KINDS: [&str; 3] = ["marimba", "vibraphone", "glockenspiel"];
 /// A key that is held, as hard as usual.
 fn play(kind: &str, settings: Settings, hz: f32, seconds: f32) -> Vec<f32> {
-    let mut note = press(&set(kind, settings), hz, 1.0, 1, RATE);
+    let mut note = hit(&set(kind, settings), hz, 1.0, 1, RATE);
     hear(&mut note, RATE, seconds)
 }
 
@@ -51,35 +27,16 @@ fn decibels(level: f64) -> f64 {
     20.0 * level.max(1e-12).log10()
 }
 
-fn loudness(sound: &[f32]) -> f64 {
-    let power: f64 = sound.iter().map(|x| f64::from(*x).powi(2)).sum();
-    decibels((power / sound.len() as f64).sqrt())
-}
-
-fn peak(sound: &[f32]) -> f32 {
-    sound.iter().fold(0.0, |most, x| most.max(x.abs()))
-}
-
-/// The sine and the cosine of one tone in a part of a sound, which fades in and out so that the tones beside it count less.
-fn wave(sound: &[f32], rate: f32, hz: f32, from: f32, seconds: f32) -> [f64; 2] {
+/// The height and the angle of one tone in a part of a sound.
+fn wave(sound: &[f32], rate: f32, hz: f32, from: f32, seconds: f32) -> (f64, f64) {
     let first = (from * rate) as usize;
     let part = &sound[first..first + (seconds * rate) as usize];
-    let count = part.len() as f64;
-    let sum = (0_u32..).zip(part).fold([0.0; 2], |[s, c], (n, x)| {
-        let n = f64::from(n);
-        let window = 1.0 - (TAU * n / count).cos();
-        let place = TAU * f64::from(hz) * (n + first as f64) / f64::from(rate);
-        let (sine, cosine) = place.sin_cos();
-        let x = f64::from(*x) * window;
-        [s + x * sine, c + x * cosine]
-    });
-    sum.map(|x| 2.0 * x / count)
+    common::wave(hann, part, first, hz.into(), rate)
 }
 
 /// The level of one tone in decibels.
 fn at(sound: &[f32], rate: f32, hz: f32, from: f32, seconds: f32) -> f64 {
-    let [sine, cosine] = wave(sound, rate, hz, from, seconds);
-    decibels(sine.hypot(cosine))
+    decibels(wave(sound, rate, hz, from, seconds).0)
 }
 
 /// Seconds in which a tone loses 60 dB, from its levels at two moments, and its level at the very start.
@@ -88,31 +45,6 @@ fn fade(sound: &[f32], rate: f32, hz: f32, apart: f32) -> (f64, f64) {
     let [first, last] = [0.0, apart].map(|from| at(sound, rate, hz, from, long));
     let a_second = (first - last) / f64::from(apart);
     (60.0 / a_second, first + a_second * f64::from(long) / 2.0)
-}
-
-#[test]
-fn it_never_gets_too_loud_and_always_ends() {
-    for kind in KINDS {
-        for ends in 0..64_u8 {
-            let shares = (0..)
-                .zip(SHARES)
-                .map(|(place, name)| (name, f32::from(ends >> place & 1)));
-            let settings: Vec<_> = shares.chain([("envelope.release", 0.1)]).collect();
-            let instrument = set(kind, &settings);
-            for rate in [1_000.0, 44_100.0, 192_000.0] {
-                for hz in [1.0, 110.0, 1_760.0, 20_000.0] {
-                    let mut note = press(&instrument, hz, 1.0, 9, rate);
-                    let held = hear(&mut note, rate, 0.2);
-                    assert!(held.iter().all(|x| x.is_finite()));
-                    let most = peak(&held);
-                    assert!(most < 1.0, "{kind} {settings:?} {hz} at {rate}: {most}");
-                    note.release();
-                    hear(&mut note, rate, 0.2);
-                    assert!(note.is_over(), "{kind} {settings:?} {hz} at {rate}");
-                }
-            }
-        }
-    }
 }
 
 #[test]
@@ -132,12 +64,10 @@ fn every_kind_is_on_its_pitch() {
     for kind in KINDS {
         for rate in [22_050.0, 48_000.0, 192_000.0] {
             for hz in [65.4, 220.0, 1_046.5, 2_093.0] {
-                let mut note = press(&set(kind, &[("ring", 1.0)]), hz, 1.0, 1, rate);
+                let mut note = hit(&set(kind, &[("ring", 1.0)]), hz, 1.0, 1, rate);
                 let sound = hear(&mut note, rate, 0.5);
-                let [first, last] = [0.05, 0.25].map(|from| {
-                    let [sine, cosine] = wave(&sound, rate, hz, from, 0.2);
-                    cosine.atan2(sine) / TAU
-                });
+                let [first, last] =
+                    [0.05, 0.25].map(|from| wave(&sound, rate, hz, from, 0.2).1 / TAU);
                 let turned = (last - first + 0.5).rem_euclid(1.0) - 0.5;
                 let cents = 1_200.0 * (1.0 + turned / 0.2 / f64::from(hz)).log2();
                 assert!(cents.abs() < 0.5, "{kind} {hz} at {rate}: {cents} cents");
@@ -198,7 +128,7 @@ fn it_sounds_and_fades_the_same_at_every_sample_rate() {
         ("glockenspiel", 3.12),
     ] {
         let of = |rate: f32| {
-            let mut note = press(&set(kind, &[]), 330.0, 1.0, 1, rate);
+            let mut note = hit(&set(kind, &[]), 330.0, 1.0, 1, rate);
             let sound = hear(&mut note, rate, 0.6);
             [1.0, ratio].map(|ratio| fade(&sound, rate, 330.0 * ratio, 0.2))
         };
@@ -247,7 +177,7 @@ fn a_harder_mallet_is_brighter() {
 #[test]
 fn a_harder_hit_is_louder_and_brighter_by_its_touch() {
     let hit = |velocity: f32, touch: f32| {
-        let mut note = press(
+        let mut note = hit(
             &set("marimba", &[("touch", touch)]),
             220.0,
             velocity,
@@ -299,7 +229,7 @@ fn ring_goes_from_an_eighth_of_the_usual_time_to_eight_times_it() {
 
 #[test]
 fn every_note_ends_by_itself() {
-    let mut note = press(&set("vibraphone", &[("ring", 1.0)]), 220.0, 1.0, 1, 1_000.0);
+    let mut note = hit(&set("vibraphone", &[("ring", 1.0)]), 220.0, 1.0, 1, 1_000.0);
     let sound = hear(&mut note, 1_000.0, 60.0);
     assert!(peak(&sound[59_000..]) > 1e-5);
     hear(&mut note, 1_000.0, 25.0);
@@ -348,7 +278,7 @@ fn speed_goes_from_one_turn_in_a_second_to_ten() {
 #[test]
 fn release_is_how_long_it_takes_to_fall_silent_after_the_key_is_let_go() {
     for (release, wanted) in [(0.1, 0.1), (0.5, 0.5), (0.0, 0.004)] {
-        let mut note = press(
+        let mut note = hit(
             &set("vibraphone", &[("envelope.release", release)]),
             440.0,
             1.0,
@@ -375,7 +305,7 @@ fn release_is_how_long_it_takes_to_fall_silent_after_the_key_is_let_go() {
 #[test]
 fn a_seed_gives_the_same_sound_and_another_one_that_is_as_loud() {
     let of = |kind: &str, seed: u32| {
-        let mut note = press(&set(kind, &[]), 440.0, 1.0, seed, RATE);
+        let mut note = hit(&set(kind, &[]), 440.0, 1.0, seed, RATE);
         hear(&mut note, RATE, 0.2)
     };
     for kind in KINDS {
@@ -419,7 +349,7 @@ fn it_is_as_loud_at_every_pitch_and_setting() {
 fn there_are_no_false_tones_however_high_it_is() {
     for kind in KINDS {
         for (rate, hz) in [(48_000.0, 3_000.0), (48_000.0, 7_000.0), (8_000.0, 1_000.0)] {
-            let mut note = press(
+            let mut note = hit(
                 &set(kind, &[("hardness", 1.0), ("ring", 1.0)]),
                 hz,
                 1.0,
@@ -440,7 +370,7 @@ fn there_are_no_false_tones_however_high_it_is() {
 #[test]
 fn a_tone_that_does_not_fit_is_left_out() {
     let settings = [("hardness", 1.0), ("ring", 1.0)];
-    let mut note = press(&set("marimba", &settings), 900.0, 1.0, 1, 8_000.0);
+    let mut note = hit(&set("marimba", &settings), 900.0, 1.0, 1, 8_000.0);
     let sound = hear(&mut note, 8_000.0, 0.5);
     let own = at(&sound, 8_000.0, 900.0, 0.0, 0.2);
     for hz in (50..80_u16).map(|n| 50.0 * f32::from(n)) {
@@ -455,7 +385,7 @@ fn a_tone_that_does_not_fit_is_left_out() {
 fn a_tone_gets_softer_over_the_last_fifth_below_the_highest() {
     let level = |share: f32| {
         let rate = 1_000.0 / 0.45 / share;
-        let mut note = press(&set("vibraphone", &[]), 1_000.0, 1.0, 1, rate);
+        let mut note = hit(&set("vibraphone", &[]), 1_000.0, 1.0, 1, rate);
         at(&hear(&mut note, rate, 0.3), rate, 1_000.0, 0.0, 0.2)
     };
     let usual = level(0.5);
@@ -468,7 +398,7 @@ fn a_tone_gets_softer_over_the_last_fifth_below_the_highest() {
 /// Moves to another pitch without a click, and is as far through its fade as it was.
 #[test]
 fn a_bent_note_is_on_its_new_pitch() {
-    let mut note = press(&set("vibraphone", &[]), 220.0, 1.0, 1, RATE);
+    let mut note = hit(&set("vibraphone", &[]), 220.0, 1.0, 1, RATE);
     hear(&mut note, RATE, 0.1);
     note.turn(Knobs {
         pitch: 12.0,
@@ -484,7 +414,7 @@ fn a_bent_note_is_on_its_new_pitch() {
 #[test]
 fn a_note_that_is_bent_out_of_hearing_comes_back() {
     for (hz, rate) in [(3_520.0, 44_100.0), (880.0, 8_000.0)] {
-        let mut note = press(&set("vibraphone", &[]), hz, 1.0, 1, rate);
+        let mut note = hit(&set("vibraphone", &[]), hz, 1.0, 1, rate);
         hear(&mut note, rate, 0.05);
         let away = Knobs {
             pitch: 36.0,
@@ -501,7 +431,7 @@ fn a_note_that_is_bent_out_of_hearing_comes_back() {
 /// Left and right are the same.
 #[test]
 fn it_is_in_the_middle() {
-    let mut note = press(&set("marimba", &[]), 220.0, 1.0, 1, RATE);
+    let mut note = hit(&set("marimba", &[]), 220.0, 1.0, 1, RATE);
     let frames: Vec<Frame> = (0..1_000).map(|_| note.step()).collect();
     assert!(
         frames

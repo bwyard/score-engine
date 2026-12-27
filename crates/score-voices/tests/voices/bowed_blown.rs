@@ -1,28 +1,28 @@
 //! A bowed string and a blown pipe, played by hand: what comes out of them, whatever their settings.
 
-#![allow(
-    clippy::expect_used,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::unwrap_used,
-    reason = "a failure here is a failed test"
-)]
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::float_cmp,
-    clippy::manual_assert_eq,
-    clippy::needless_pass_by_value,
-    clippy::unnecessary_box_returns,
-    reason = "small known numbers, exact comparisons on purpose, failures that must not print every sample, and helpers that read like a plan"
-)]
+use crate::common::{self, RATE, Settings, decibels, hann, hit, key, left, loudness, named, peak};
+use score_voices::{Instrument, Key, Knobs, LiveNote};
 
-use score_voices::{Instrument, Key, Knobs, LiveNote, Setting};
-use std::f64::consts::TAU;
+fn wave(sound: &[f32], hz: f64, rate: f32) -> f64 {
+    common::wave(hann, sound, 0, hz, rate).0
+}
 
-const RATE: f32 = 48_000.0;
+fn cents(sound: &[f32], hz: f64, rate: f32) -> f64 {
+    common::cents(hann, sound, hz, rate)
+}
+
+fn set((name, sound): (&str, &str), settings: Settings) -> Instrument {
+    named(name, &[("sound", sound)], settings)
+}
+
+fn press(instrument: &Instrument, hz: f32, velocity: f32, rate: f32) -> LiveNote {
+    hit(instrument, hz, velocity, 7, rate)
+}
+
+fn hear(note: &mut LiveNote, count: usize) -> Vec<f32> {
+    left(&common::hear(note, count))
+}
+
 const SOUNDS: [(&str, &str); 6] = [
     ("bowed", "violin"),
     ("bowed", "viola"),
@@ -31,28 +31,13 @@ const SOUNDS: [(&str, &str); 6] = [
     ("blown", "flute"),
     ("blown", "clarinet"),
 ];
-/// From the lowest key of a piano to its highest.
-const LOWEST: f32 = 27.5;
 const KEYS: u8 = 88;
-
-fn key(n: u8) -> f32 {
-    LOWEST * (f32::from(n) / 12.0).exp2()
-}
 
 fn shares(name: &str) -> &'static [&'static str] {
     match name {
         "bowed" => &["pressure", "position", "brightness", "touch"],
         _ => &["breath", "air", "brightness", "touch"],
     }
-}
-
-fn set((name, sound): (&str, &str), settings: &[(&str, f32)]) -> Instrument {
-    let all: Vec<(&str, Setting)> = settings
-        .iter()
-        .map(|(name, value)| (*name, (*value).into()))
-        .chain([("sound", sound.into())])
-        .collect();
-    Instrument::named(name, &all).unwrap()
 }
 
 /// As it is, and with each setting and then all of them at both ends.
@@ -75,62 +60,13 @@ fn ways(sound: (&str, &str)) -> Vec<(String, Instrument)> {
         .collect()
 }
 
-fn press(instrument: &Instrument, hz: f32, velocity: f32, rate: f32) -> LiveNote {
-    let key = Key {
-        hz: Some(hz),
-        velocity,
-        seed: 7,
-    };
-    LiveNote::start(instrument, key, Knobs::default(), rate)
-}
-
 fn samples(seconds: f32, rate: f32) -> usize {
     (seconds * rate) as usize
 }
 
-fn hear(note: &mut LiveNote, count: usize) -> Vec<f32> {
-    (0..count).map(|_| note.step()[0]).collect()
-}
-
-fn loudness(sound: &[f32]) -> f32 {
-    let power = sound.iter().map(|x| f64::from(x * x)).sum::<f64>() / sound.len() as f64;
-    power.sqrt() as f32
-}
-
-fn decibels(ratio: f32) -> f32 {
-    20.0 * ratio.log10()
-}
-
-fn peak(sound: &[f32]) -> f32 {
-    sound.iter().fold(0.0, |most, x| most.max(x.abs()))
-}
-
-/// Height and angle of the wave at `hz`, `from` samples into a sound.
-fn wave(sound: &[f32], from: usize, hz: f64, rate: f32) -> (f64, f64) {
-    let count = sound.len() as f64;
-    let [sine, cosine] = (from..).zip(sound).fold([0.0, 0.0], |[s, c], (n, x)| {
-        let window = 0.5 - 0.5 * (TAU * (n - from) as f64 / count).cos();
-        let (sine, cosine) = (TAU * hz * n as f64 / f64::from(rate)).sin_cos();
-        let x = f64::from(*x) * window;
-        [s + x * sine, c + x * cosine]
-    });
-    (4.0 * sine.hypot(cosine) / count, cosine.atan2(sine))
-}
-
-/// Cents that a sound is above `hz`, when it is within half a semitone of it.
-fn cents(sound: &[f32], hz: f64, rate: f32) -> f64 {
-    // The further apart the two looks are, the finer. A wave within 3% of `hz` turns by less than half in between.
-    let apart = ((f64::from(rate) / hz * 12.0) as usize).min(sound.len() / 2);
-    let long = sound.len() - apart;
-    let turned = wave(&sound[apart..], apart, hz, rate).1 - wave(&sound[..long], 0, hz, rate).1;
-    let turned = (turned + TAU / 2.0).rem_euclid(TAU) - TAU / 2.0;
-    let off = turned / TAU * f64::from(rate) / apart as f64;
-    1_200.0 * (1.0 + off / hz).log2()
-}
-
 /// The pitch itself is there, and stands out from what an octave up would leave.
 fn assert_on_its_octave(sound: &[f32], hz: f64, rate: f32, name: &str) {
-    let level = |hz: f64| wave(sound, 0, hz, rate).0;
+    let level = |hz: f64| wave(sound, hz, rate);
     let first = level(hz);
     let all = f64::from(loudness(sound)) * std::f64::consts::SQRT_2;
     assert!(first > 0.35 * all, "{name}: {first} of {all}");
@@ -254,7 +190,7 @@ fn a_note_swings_around_nothing() {
                 let mut note = press(&instrument, hz, 1.0, RATE);
                 hear(&mut note, samples(0.1 + 12.0 / hz, RATE));
                 let held = hear(&mut note, samples(0.1 + 25.0 / hz, RATE));
-                let share = wave(&held, 0, 0.0, RATE).0 / 2.0 / f64::from(peak(&held));
+                let share = wave(&held, 0.0, RATE) / 2.0 / f64::from(peak(&held));
                 assert!(share < 0.01, "{name}, {hz} Hz: {share} of its height");
             }
         }
@@ -278,7 +214,7 @@ fn the_brightest_high_notes_bring_no_false_ones() {
             let mut note = press(&set(sound, bright), hz, 1.0, rate);
             hear(&mut note, samples(0.3, rate));
             let held = hear(&mut note, samples(0.4, rate));
-            let level = |hz: f64| wave(&held, 0, hz, rate).0 as f32;
+            let level = |hz: f64| wave(&held, hz, rate) as f32;
             let hz = f64::from(hz);
             let false_ones = (20..2_000_u16)
                 .map(|n| f64::from(n) * 10.0)
@@ -298,7 +234,7 @@ fn a_flute_has_the_overtones_that_were_measured() {
         let mut note = press(&set(SOUNDS[4], &[("breath", breath)]), hz, 1.0, RATE);
         hear(&mut note, samples(0.5, RATE));
         let held = hear(&mut note, samples(0.5, RATE));
-        let level = |n: f64| decibels(wave(&held, 0, n * f64::from(hz), RATE).0 as f32);
+        let level = |n: f64| decibels(wave(&held, n * f64::from(hz), RATE) as f32);
         [2.0, 3.0, 4.0].map(|n| level(n) - level(1.0))
     };
     for (hz, least, most) in [
@@ -758,7 +694,7 @@ fn portrait(sound: (&str, &str), settings: &[(&str, f32)]) -> [f32; 7] {
         let apart: Vec<f32> = sound[200..].iter().zip(sound).map(|(a, b)| a - b).collect();
         loudness(&apart)
     };
-    let tones = [1.0, 2.0, 3.0, 4.0, 8.0].map(|n| wave(held, 0, n * f64::from(hz), RATE).0 as f32);
+    let tones = [1.0, 2.0, 3.0, 4.0, 8.0].map(|n| wave(held, n * f64::from(hz), RATE) as f32);
     let [first, second, third, fourth, eighth] = tones;
     let rest = [uneven(held), uneven(&all[..samples(0.03, RATE)])];
     [first, second, third, fourth, eighth, rest[0], rest[1]].map(|level| decibels(level).max(-80.0))
