@@ -1046,7 +1046,7 @@ mod tests {
         let times = json!({ "attack": 0.5, "decay": 0.25 });
         let settings = json!({ "envelope": times, "ampAdsr": times });
         for name in [
-            "synth", "sax", "bass-303", "pad", "subsynth", "rhodes", "arp",
+            "synth", "sax", "bass-303", "pad", "subsynth", "rhodes", "arp", "rain", "wind",
         ] {
             assert_eq!(
                 instrument(name, &settings).default_seconds(),
