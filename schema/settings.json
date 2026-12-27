@@ -505,6 +505,13 @@
         "unit": "share",
         "usual": 0
       },
+      "filterType": {
+        "choices": [
+          "lowpass",
+          "diode"
+        ],
+        "usual": "lowpass"
+      },
       "frequency": {
         "least": 1,
         "most": 20000,

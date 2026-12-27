@@ -54,6 +54,10 @@ fn half_of_a_setting_is_the_setting_halved() {
             json!({ name: 0.4 }),
         )
     };
+    let acid = |filter: &str| {
+        let at = |resonance: u32| json!({ "filterType": filter, "resonance": resonance });
+        ("bass-303", "resonance", at(20), at(10))
+    };
     for (instrument, setting, whole, half) in [
         (
             "fmsynth",
@@ -92,12 +96,8 @@ fn half_of_a_setting_is_the_setting_halved() {
         share("rain", "detune", "spread"),
         share("wind", "drive", "gusts"),
         share("swarm", "detune", "spread"),
-        (
-            "bass-303",
-            "resonance",
-            json!({ "resonance": 20 }),
-            json!({ "resonance": 10 }),
-        ),
+        acid("lowpass"),
+        acid("diode"),
         (
             "synth",
             "resonance",

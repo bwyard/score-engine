@@ -1,3 +1,4 @@
+use super::diode::Diodes;
 use super::strike::CURVED;
 use super::{Glide, Note, has_ended, louder, moved, resonance};
 use crate::motion::Motion;
@@ -27,6 +28,7 @@ pub struct Bass303Settings {
     pub amp: AdsrParams,
     filter: AdsrParams,
     square: bool,
+    diode: bool,
     hz: f32,
     cutoff: f32,
     q: f32,
@@ -43,6 +45,7 @@ impl Bass303Settings {
                 .envelope(params.group("ampAdsr").envelope(AMP)),
             filter: params.group("filterAdsr").envelope(FILTER),
             square: params.one_of_or("wave", &[("sawtooth", false), ("square", true)], false),
+            diode: params.one_of_or("filterType", &[("lowpass", false), ("diode", true)], false),
             hz: params.number_or("frequency", 1.0..=20_000.0, DEFAULT_HZ),
             cutoff: params.number_or("cutoff", 1.0..=20_000.0, 400.0),
             q: resonance(params.number_or("resonance", 0.0..=30.0, 12.0)),
@@ -74,6 +77,7 @@ pub struct Bass303 {
     pitch: Glide,
     phase: f32,
     filter: SvfState,
+    diodes: Diodes,
     pub filter_level: AdsrState,
     pub amp_level: AdsrState,
     pub gate: u32,
@@ -89,6 +93,7 @@ impl Bass303 {
             pitch: Glide::at(hz),
             phase: 0.0,
             filter: SvfState::REST,
+            diodes: Diodes::default(),
             filter_level: AdsrState::IDLE,
             amp_level: AdsrState::IDLE,
             gate: note.gate,
@@ -132,19 +137,21 @@ impl Bass303 {
         let (open, filter_level) =
             adsr_curve_step(self.filter_level, &settings.filter, SWEEP_BEND, held, dt);
         let cutoff = moved(settings.cutoff(open, boost.now), motion.filter);
-        let (filtered, filter) = svf_step(
-            self.filter,
-            tone,
-            cutoff,
-            louder(settings.q, motion.resonance),
-            sample_rate,
-        );
+        let q = louder(settings.q, motion.resonance);
+        let (filtered, filter, diodes) = if settings.diode {
+            let (sound, diodes) = self.diodes.step(tone, cutoff, q, sample_rate);
+            (sound, self.filter, diodes)
+        } else {
+            let (sound, filter) = svf_step(self.filter, tone, cutoff, q, sample_rate);
+            (sound.low, filter, self.diodes)
+        };
         let (gain, amp_level) = adsr_curve_step(self.amp_level, &settings.amp, CURVED, held, dt);
         let next = Self {
             settings: self.settings,
             pitch,
             phase,
             filter,
+            diodes,
             filter_level,
             amp_level,
             gate: self.gate.saturating_sub(1),
@@ -152,7 +159,7 @@ impl Bass303 {
             slide: self.slide,
         };
         let ended = has_ended(&amp_level);
-        (filtered.low * gain * boost.now, (!ended).then_some(next))
+        (filtered * gain * boost.now, (!ended).then_some(next))
     }
 }
 

@@ -136,6 +136,15 @@ A note played harder is brighter on the FM instruments: `touch` is the power of 
 
 `pressure` and `breath` can move. The movement is multiplied with the setting, so `.pressure(lfo(1))` goes from 0 to the setting and never above it: for the whole range, write `.pressure(1).pressure(lfo(1))`. The other settings cannot move. In a song `position` is set for a note or a bar. Played by hand, both sound until they are let go, and more can be turned meanwhile: the pressure or the breath with the knob `drive`, the `position` of the bow, the `air` in the pipe, and the brightness with `filter`.
 
+### An acid bass
+
+`bass-303` has two filters. As usual it is a plain one with two poles. With `filterType` at `diode` it is the filter of a TB-303, worked out from its circuit: four capacitors with diodes between them, the lowest half as big as the others.
+
+- **It is within 0.2 dB of the formula** that [Tim Stinchcombe](https://www.timstinchcombe.co.uk/index.php?pge=diode) worked out from the circuit, tested from three octaves below the cutoff to two above. It ends up falling 24 dB an octave, but bends so slowly that it sounds softer than that.
+- **`resonance` means the same with both**: how many decibels the cutoff is above the lows. The lows stay as loud, where a real one gets thinner.
+- **What goes round in it is pressed softly**, so it growls at a high resonance and never gets out of bounds. There it is also softer than the usual filter: up to 5 dB at a resonance of 24.
+- **What is missing:** a real one has more capacitors between its parts, which take away lows and add a small peak near 10 Hz. Nothing here was compared with a recording of one.
+
 ### Rain
 
 `rain` is many short drops, like the particles of a Mutable Instruments Plaits, but worked out in its own way.
