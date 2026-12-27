@@ -158,9 +158,6 @@ fn a_seed_always_gives_the_same_sound() {
     });
 }
 
-/// Seven saws, of which the two that are furthest from the pitch are both on the left.
-const LEFT: [&str; 4] = ["hoover", "stab", "supersaw", "wavetable"];
-
 #[test]
 fn it_is_about_as_loud_on_both_sides() {
     for_every(|name| {
@@ -169,7 +166,6 @@ fn it_is_about_as_loud_on_both_sides() {
             let side: Vec<f32> = sound.iter().map(|frame| frame[side]).collect();
             decibels(loudness(&side))
         });
-        let most = if LEFT.contains(&name) { 5.5 } else { 1.0 };
-        assert!((left - right).abs() < most, "{name}: {left} and {right} dB");
+        assert!((left - right).abs() < 1.0, "{name}: {left} and {right} dB");
     });
 }
