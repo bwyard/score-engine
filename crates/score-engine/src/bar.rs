@@ -754,6 +754,7 @@ fn can_move(setting: MovementSetting, instrument: Instrument, effects: &[Setting
                     | Instrument::Bowed(_)
                     | Instrument::Blown(_)
                     | Instrument::Rain(_)
+                    | Instrument::Wind(_)
             )
         }
         MovementSetting::Filter | MovementSetting::Resonance => {

@@ -76,6 +76,7 @@ fn half_of_a_setting_is_the_setting_halved() {
         share("blown", "drive", "breath"),
         share("rain", "drive", "density"),
         share("rain", "detune", "spread"),
+        share("wind", "drive", "gusts"),
         (
             "bass-303",
             "resonance",
@@ -317,6 +318,7 @@ fn a_moving_filter_behind_an_instrument_does_not_change_the_instrument_too() {
     };
     for instrument in [
         "rain",
+        "wind",
         "bowed",
         "blown",
         "stringmachine",

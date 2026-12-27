@@ -110,6 +110,7 @@ fn a_key_can_be_held_for_as_long_as_one_likes_and_then_let_go() {
         "bowed",
         "blown",
         "rain",
+        "wind",
         "stringmachine",
     ] {
         let mut note = a3(&named(name, &[]));
@@ -315,6 +316,10 @@ fn a_turned_knob_is_heard_and_does_not_click() {
         ("rain", named("rain", &[]), level(0.2)),
         ("rain", named("rain", &[]), filter(-2.0)),
         ("rain", named("rain", &[]), pitch(-7.0)),
+        ("wind", named("wind", &[]), drive),
+        ("wind", named("wind", &[]), level(0.2)),
+        ("wind", named("wind", &[]), filter(-2.0)),
+        ("wind", named("wind", &[]), pitch(-7.0)),
         ("a fitted sound", fitted, pitch(7.0)),
     ] {
         let mut note = a3(&instrument);
@@ -947,6 +952,7 @@ fn the_longest_release_takes_a_minute_at_every_sample_rate() {
             "bowed",
             "blown",
             "rain",
+            "wind",
             "stringmachine",
         ] {
             let instrument = named(name, &[("envelope.release", 60.0.into())]);
