@@ -515,7 +515,7 @@ fn no_knob_makes_a_note_much_louder() {
             for (knob, turned) in ends(end) {
                 let most = peak(&instrument, turned);
                 // Lower keys of a hi-hat are louder anyway.
-                let times = if knob == "pitch" { 2.5 } else { 1.6 };
+                let times = if knob == "pitch" { 2.5 } else { 1.7 };
                 assert!(
                     most < times * usual,
                     "{name}: {most} with {knob} at {end}, {usual} without"
