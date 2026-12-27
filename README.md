@@ -30,6 +30,8 @@ Other languages can read [`schema/settings.json`](schema/settings.json), everyth
 
 ## Versions
 
+A version comes when there is enough for one, not with every change. Until then changes wait on `main`, and a program that needs one early can use its commit: `rev = "..."` in place of `tag`.
+
 While it is 0.x, a new middle number can change how things are called or how an instrument sounds, and the [changelog](CHANGELOG.md) says what. A new last number never makes a song sound different.
 
 ## Working on it
