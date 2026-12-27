@@ -76,7 +76,8 @@ pub struct Knobs {
     pub index: f32,
     /// Multiplies how far oscillators are out of tune, and the spread of rain, from 0 to 4.
     pub detune: f32,
-    /// Multiplies how hard a drum is pressed, and the pressure of a bow or a breath, the density of rain and the gusts of wind, from 0 to 4.
+    /// Multiplies how hard a drum is pressed, the pressure of a bow or a breath, the density of rain and the gusts of
+    /// wind, from 0 to 4.
     pub drive: f32,
     /// Added to where a string is bowed, from -1 to 1. Down is towards the bridge.
     pub position: f32,

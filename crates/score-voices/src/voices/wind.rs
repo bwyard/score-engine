@@ -23,8 +23,8 @@ const FLUTTER: f32 = 0.4;
 /// Octaves above and below the note, and doublings of the level from the weakest gust to the strongest, with `gusts` at 1.
 const HIGHER: f32 = 1.0;
 const LOUDER: f32 = 5.0;
-/// The strength at which a gust is as loud as steady wind. Above the middle, so that gusts are about as loud on the whole and
-/// the strongest are not too loud.
+/// The strength at which a gust is as loud as steady wind. Above the middle, so that gusts are about as loud on the
+/// whole and the strongest are not too loud.
 const STEADY: f32 = 0.4;
 /// How narrow the band is with `whistle` at 0, and how many times narrower at 1.
 const WIDEST: f32 = 0.7;
