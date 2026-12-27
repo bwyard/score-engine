@@ -12,7 +12,7 @@ pub fn hit(instrument: &str, params: Value) -> Vec<f32> {
 }
 
 /// Pitch of the full wave playing at `seconds`, from where it crosses zero upwards.
-pub fn pitch(signal: &[f32], seconds: f32) -> f32 {
+fn pitch(signal: &[f32], seconds: f32) -> f32 {
     let crossings: Vec<f32> = signal
         .windows(2)
         .enumerate()

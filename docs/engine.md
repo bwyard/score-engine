@@ -223,6 +223,14 @@ The original's kicks fell in a straight line from 65 or 80 Hz, and almost all of
 | `shaker` | noise around 7, 10 and 11 kHz | rises for 22 ms, then gone in 80 ms |
 | `tambourine` | noise around 6.4, 6.6 and 10.5 kHz | gone in 0.17 s |
 
+`kick` and `hihat` have no machine to follow. They use the same kinds of curve.
+
+The hats, crash, ride, tom and rimshot follow a TR-909, and the conga a TR-808. The shaker and tambourine follow the middle of several machines. The hats and cymbals of a TR-909 are recordings themselves, so noise and a few tones come close to their balance and length, and not to every detail.
+
+**Fades are curves.** A decay or release falls fast at first and then levels out, as in analogue synths, and ends exactly when the song says. The 303's filter moves by equal intervals instead of equal numbers of Hz, because that is how pitch is heard.
+
+Low-pass and high-pass resonance is in decibels, as in Web Audio. Band-pass resonance is a plain ratio.
+
 ### The rest of the TR-808
 
 These follow recordings of one TR-808, number 103852, which Michael Fischer made at Technopolis in 1994, one drum at a time, with every knob in five positions. He gives them away: "these samples are absolutely free". How much one machine may be off comes from a second set, [the TR-08](https://freesound.org/people/Karman_Lyne/packs/29226/) that Roland made later, recorded by Karman_Lyne, in the public domain (CC0). `tests/engine/kit808.rs` has the numbers.
@@ -240,15 +248,7 @@ These follow recordings of one TR-808, number 103852, which Michael Fischer made
 
 That a tom is a conga with a quiet dark noise in place of a room is from [an analysis of the circuit](https://baratatronix.squarespace.com/blog/808-tom-synthesis).
 
-What is still different from the recordings: the room of the clap is up to 9 dB brighter above 5 kHz, though darker than that of the TR-08. The hands of the clap have 6 dB more below 640 Hz. The rimshot is silent after 13 ms, where the machine goes on at -50 dB. The lower tone of the rimshot is 5% higher. The highest band of the cymbal rings on 5 dB louder after a second. No two hits of the machine are the same, and those here without noise are.
-
-`kick` and `hihat` have no machine to follow. They use the same kinds of curve.
-
-The hats, crash, ride, tom and rimshot follow a TR-909, and the conga a TR-808. The shaker and tambourine follow the middle of several machines. The hats and cymbals of a TR-909 are recordings themselves, so noise and a few tones come close to their balance and length, and not to every detail.
-
-**Fades are curves.** A decay or release falls fast at first and then levels out, as in analogue synths, and ends exactly when the song says. The 303's filter moves by equal intervals instead of equal numbers of Hz, because that is how pitch is heard.
-
-Low-pass and high-pass resonance is in decibels, as in Web Audio. Band-pass resonance is a plain ratio.
+What is still different from the recordings: the room of the clap is up to 9 dB brighter above 5 kHz, though darker than that of the TR-08. The hands of the clap have 6 dB more below 640 Hz. The rimshot is silent after 13 ms, where the machine goes on at -50 dB. The lower tone of the rimshot is 5% higher. Its pressed tones bring false ones, 40 dB below the hit at its usual pitch, and 30 dB an octave higher. The highest band of the cymbal rings on 5 dB louder after a second. No two hits of the machine are the same, and those here without noise are.
 
 ## Sound files that follow the tempo
 
