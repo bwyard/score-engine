@@ -1,66 +1,10 @@
 //! A folded wave, played by hand: its folds, its lean and its sweep, and what comes out whatever the settings.
 
-#![allow(clippy::unwrap_used, reason = "a failure here is a failed test")]
-#![allow(clippy::indexing_slicing, reason = "the lengths are known")]
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    reason = "small known numbers"
-)]
+use crate::common::{self, RATE, Settings, apart, at, hear, loudness, press};
+use score_voices::{Frame, Instrument, Key, Knobs, LiveNote};
 
-use score_voices::{Frame, Instrument, Key, Knobs, LiveNote, Setting};
-use std::f32::consts::TAU;
-
-const RATE: f32 = 48_000.0;
-const NAME: &str = "folded";
-const SETTINGS: [&str; 3] = ["fold", "lean", "sweep"];
-
-fn set(settings: &[(&str, f32)]) -> Instrument {
-    let all: Vec<(&str, Setting)> = settings
-        .iter()
-        .map(|(name, value)| (*name, (*value).into()))
-        .collect();
-    Instrument::named(NAME, &all).unwrap()
-}
-
-/// As it is, and all settings at each of their ends.
-fn ways() -> Vec<(String, Instrument)> {
-    let ends = (0..8_u8).map(|ends| -> Vec<(&str, f32)> {
-        (0..)
-            .zip(SETTINGS)
-            .map(|(place, name)| (name, f32::from(ends >> place & 1)))
-            .collect()
-    });
-    std::iter::once(Vec::new())
-        .chain(ends)
-        .map(|settings| (format!("{settings:?}"), set(&settings)))
-        .collect()
-}
-
-fn press(instrument: &Instrument, hz: f32, seed: u32, rate: f32) -> LiveNote {
-    let key = Key {
-        hz: Some(hz),
-        velocity: 1.0,
-        seed,
-    };
-    LiveNote::start(instrument, key, Knobs::default(), rate)
-}
-
-fn hear(note: &mut LiveNote, count: usize) -> Vec<Frame> {
-    (0..count).map(|_| note.step()).collect()
-}
-
-fn loudness(sound: &[Frame]) -> f32 {
-    let power: f64 = sound.iter().flatten().map(|x| f64::from(x * x)).sum();
-    (power / (2 * sound.len()) as f64).sqrt() as f32
-}
-
-fn peak(sound: &[Frame]) -> f32 {
-    sound
-        .iter()
-        .flatten()
-        .fold(0.0, |most, x| most.max(x.abs()))
+fn set(settings: Settings) -> Instrument {
+    common::set("folded", settings)
 }
 
 /// A knob that is turned gives the sound that the setting or the key gives.
@@ -89,44 +33,8 @@ fn every_knob_does_what_its_setting_does() {
         // The folds grow with the square of the setting.
         ("index", of(0.3, 110.0, index), of(0.6, 110.0, still)),
     ] {
-        let apart: Vec<Frame> = turned
-            .iter()
-            .zip(&wanted)
-            .map(|(a, b)| [a[0] - b[0], a[1] - b[1]])
-            .collect();
-        let far = loudness(&apart) / loudness(&wanted);
+        let far = loudness(&apart(&turned, &wanted)) / loudness(&wanted);
         assert!(far < 0.02, "{name}: {far}");
-    }
-}
-
-/// The level at one pitch on the left. Over a second, or a part of one that whole waves fit in.
-fn at(sound: &[Frame], hz: f32) -> f32 {
-    let step = f64::from(hz) / f64::from(RATE);
-    let [sine, cosine] = (0_u32..)
-        .zip(sound)
-        .fold([0.0_f32; 2], |[s, c], (n, [left, _])| {
-            let turn = (step * f64::from(n)).fract() as f32;
-            let (sine, cosine) = (TAU * turn).sin_cos();
-            [s + left * sine, c + left * cosine]
-        });
-    2.0 * sine.hypot(cosine) / sound.len() as f32
-}
-
-#[test]
-fn it_never_gets_too_loud_and_always_ends() {
-    for (name, instrument) in ways() {
-        for rate in [1_000.0, 44_100.0, 192_000.0] {
-            for hz in [1.0, 27.5, 440.0, 4_186.0, 20_000.0] {
-                let mut note = press(&instrument, hz, 9, rate);
-                let held = hear(&mut note, rate as usize);
-                assert!(held.iter().flatten().all(|x| x.is_finite()));
-                assert!(peak(&held) < 1.0, "{name} {hz} at {rate}: {}", peak(&held));
-                note.release();
-                let after = hear(&mut note, (0.5 * rate) as usize);
-                assert!(note.is_over(), "{name}");
-                assert!(peak(&after) < 1.0);
-            }
-        }
     }
 }
 

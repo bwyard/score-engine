@@ -1,6 +1,6 @@
 //! The tests that make "a song is a pure function of time" checkable.
 
-use crate::common::{SAMPLE_RATE, assert_same, bar, everything, frames, plan, track};
+use crate::common::{ROUND, SAMPLE_RATE, assert_same, bar, everything, frames, plan, track};
 use score_engine::{Bar, EFFECTS, Engine, Feed, Player, effect_settings, player};
 use score_voices::Instrument;
 use serde_json::{Value, json};
@@ -22,6 +22,25 @@ fn render(bars: u64) -> Vec<[f32; 2]> {
             ([done, new].concat(), engine)
         })
         .0
+}
+
+#[test]
+fn the_test_signal_has_every_instrument_and_effect() {
+    let all: Vec<Value> = (0..ROUND as u64).map(everything).collect();
+    let tracks = || {
+        all.iter()
+            .filter_map(|bar| bar["tracks"].as_array())
+            .flatten()
+    };
+    for name in Instrument::names() {
+        assert!(tracks().any(|track| track["instrument"] == *name), "{name}");
+    }
+    for name in EFFECTS {
+        let mut effects = tracks()
+            .filter_map(|track| track["effects"].as_array())
+            .flatten();
+        assert!(effects.any(|effect| effect["effect"] == name), "{name}");
+    }
 }
 
 fn in_blocks(player: &mut Player, frames: usize, size: usize) -> Vec<[f32; 2]> {
