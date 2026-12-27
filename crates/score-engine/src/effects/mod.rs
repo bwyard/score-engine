@@ -15,7 +15,7 @@ use filter::{Band, Charge, Filter};
 use score_effects::{
     Chorus, ChorusSettings, Distortion, DistortionSettings, Echo, EchoSettings, Flanger,
     FlangerSettings, Limiter, LimiterSettings, Past, Phaser, PhaserSettings, Reverb,
-    ReverbSettings,
+    ReverbSettings, Rotary, RotarySettings,
 };
 use score_voices::Frame;
 use serde_json::{Map, Value};
@@ -24,7 +24,7 @@ use swirl::AutoPan;
 pub use swirl::Time;
 
 /// Every effect of the song language, in the order of the alphabet.
-pub const EFFECTS: [&str; 15] = [
+pub const EFFECTS: [&str; 16] = [
     "autopan",
     "bitcrusher",
     "chorus",
@@ -38,6 +38,7 @@ pub const EFFECTS: [&str; 15] = [
     "limiter",
     "phaser",
     "reverb",
+    "rotary",
     "saturation",
     "stereo-widener",
 ];
@@ -127,6 +128,10 @@ pub enum Settings {
         samples: usize,
     },
     Phaser(PhaserSettings),
+    Rotary {
+        rotary: RotarySettings,
+        samples: usize,
+    },
     AutoPan(AutoPan),
     Reverb {
         room: ReverbSettings,
@@ -184,6 +189,10 @@ impl Settings {
                 samples: reach(Flanger::REACH, sample_rate),
             },
             "phaser" => Self::Phaser(swirl::phaser(params, wet(0.5))),
+            "rotary" => Self::Rotary {
+                rotary: swirl::rotary(params, wet(1.0)),
+                samples: reach(Rotary::REACH, sample_rate),
+            },
             "autopan" => Self::AutoPan(AutoPan::read(params)),
             "reverb" => {
                 let room = space::room(params, wet(0.3));
@@ -208,6 +217,7 @@ impl Settings {
             | Self::Width { samples, .. }
             | Self::Chorus { samples, .. }
             | Self::Flanger { samples, .. }
+            | Self::Rotary { samples, .. }
             | Self::Reverb { gap: samples, .. } => *samples,
             _ => 0,
         }
@@ -230,6 +240,7 @@ enum Memory {
     Limiter(Limiter),
     Gate(Opening),
     Phaser(Box<Phaser>),
+    Rotary(Rotary),
     Room(Box<Reverb>),
 }
 
@@ -269,6 +280,7 @@ impl Effect {
             Settings::Phaser(settings) => {
                 Memory::Phaser(Box::new(Phaser::new(settings, sample_rate).at_full_level()))
             }
+            Settings::Rotary { rotary, .. } => Memory::Rotary(Rotary::new(rotary, sample_rate)),
             Settings::Reverb { room, .. } => Memory::Room(Box::new(Reverb::new(room, sample_rate))),
             Settings::Crusher { .. } | Settings::AutoPan(_) => Memory::Nothing,
         };
@@ -294,6 +306,7 @@ impl Effect {
                 | Memory::Flanger(_)
                 | Memory::Limiter(_)
                 | Memory::Phaser(_)
+                | Memory::Rotary(_)
                 | Memory::Room(_)
         ) && self.can_become(settings)
     }
@@ -311,6 +324,7 @@ impl Effect {
             }
             (Memory::Limiter(memory), Settings::Limiter(settings)) => memory.jump_to(*settings),
             (Memory::Phaser(memory), Settings::Phaser(settings)) => memory.jump_to(*settings),
+            (Memory::Rotary(memory), Settings::Rotary { rotary, .. }) => memory.jump_to(*rotary),
             (Memory::Room(memory), Settings::Reverb { room, .. }) => memory.jump_to(*room),
             _ => {}
         }
@@ -371,6 +385,9 @@ fn play(
         }
         (Settings::Flanger { flanger, .. }, Memory::Flanger(memory)) => {
             memory.step_at(input, *flanger, time.seconds())
+        }
+        (Settings::Rotary { rotary, .. }, Memory::Rotary(memory)) => {
+            memory.step_at(input, *rotary, time.seconds())
         }
         (Settings::Width { width, samples }, Memory::Width(past)) => {
             let output = width.at(input, past.ago(samples - 1));

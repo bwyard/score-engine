@@ -205,6 +205,7 @@ fn turning_an_effect_bends_a_tone_hardly_more_than_the_tone_itself() {
     let chorus = |params: Value| json!({ "effect": "chorus", "params": params });
     let flanger = |params: Value| json!({ "effect": "flanger", "params": params });
     let phaser = |params: Value| json!({ "effect": "phaser", "params": params });
+    let rotary = |params: Value| json!({ "effect": "rotary", "params": params });
     let ceiling = |level: i8| json!({ "effect": "limiter", "params": { "ceiling": level } });
     // These bend the tone more, or make it louder, once they are turned. They are compared with that too.
     let bending = [
@@ -221,6 +222,10 @@ fn turning_an_effect_bends_a_tone_hardly_more_than_the_tone_itself() {
         (
             chorus(json!({})),
             chorus(json!({ "rate": 3, "depth": 0.9, "voices": 4 })),
+        ),
+        (
+            rotary(json!({ "speed": 0 })),
+            rotary(json!({ "depth": 0.9 })),
         ),
     ];
     let plain = [
@@ -436,6 +441,7 @@ fn every_effect_changes_the_sound() {
         ("chorus", json!({})),
         ("flanger", json!({})),
         ("phaser", json!({})),
+        ("rotary", json!({})),
         ("autopan", json!({ "depth": 1, "rate": 2 })),
         ("reverb", json!({})),
     ];

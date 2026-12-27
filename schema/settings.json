@@ -317,6 +317,26 @@
         "usual": 0.5
       }
     },
+    "rotary": {
+      "depth": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 0.5
+      },
+      "mix": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 1
+      },
+      "speed": {
+        "least": 0,
+        "most": 1,
+        "unit": "share",
+        "usual": 1
+      }
+    },
     "saturation": {
       "drive": {
         "least": 0,
