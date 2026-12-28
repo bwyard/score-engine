@@ -274,7 +274,7 @@ impl SynthSettings {
         }
     }
 
-    /// The same synth with a triangle wave, and a filter only if the song asks for one.
+    /// The same synth with a triangle wave, and nothing else. The pattern comes from the song.
     pub fn arp(params: Params) -> Self {
         Self::with_wave(params, Wave::Triangle)
     }

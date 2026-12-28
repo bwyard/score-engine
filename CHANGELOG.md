@@ -1,5 +1,14 @@
 # Changelog
 
+## Not yet released
+
+Songs with `piano`, `fm6`, `donk`, `fmsynth` or `dx7-lead` sound a little different.
+
+### Changed
+
+- Fixed: `piano` was up to 1.1 dB louder on the left. Now no key is more than half a decibel louder on one side. Its lowest overtone is in the middle, and some of the others changed sides.
+- Fixed: `fm6` and `dx7-lead` were off the middle, by up to 0.012 and 0.04 of full level. What is below 2 Hz is taken out of them, and of `donk` and `fmsynth`. Less than 0.005 is left.
+
 ## 0.3.0 (2026-12-27)
 
 Seven more effects for programs that do not use the rest of the engine. Two things in songs sound different: the moment when one of these seven is turned while it plays, and a `lowshelf` or `highshelf` in a track that moves its resonance.

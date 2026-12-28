@@ -80,6 +80,8 @@ Every instrument of the song language has a voice. Settings follow the original.
 | Sines at the pitches of the drawbars | `hammond` |
 | A sound file | `sample` |
 
+`arp` is `synth` with a triangle wave in place of a saw, and nothing else. It plays the notes it is given, and no pattern of its own.
+
 The brass and electric pianos are formulas with numbers fitted to recordings:
 
 - **Brass** follows the curve of Fletcher and Tarnopolsky, ["Blowing pressure, power, and spectrum in trumpet playing"](https://www.phys.unsw.edu.au/music/people/publications/Fletcheretal1999.pdf) (1999): overtones get louder up to a pitch that belongs to the instrument, 1.4 to 1.6 kHz on a trumpet, and quieter above it. The numbers come from the [University of Iowa recordings](https://theremin.music.uiowa.edu/MIS.html). The flugelhorn had no recordings and is a guess between trumpet and horn.
@@ -108,6 +110,7 @@ One of the 22 got worse, the G below middle C on the Rhodes: on the recorded pia
 - **Envelopes** have an attack, decay, sustain and release. A DX7 has four levels and four rates, and can make high notes shorter and softer, which this does not.
 - **High notes are bent less**, all operators by the same share, when their overtones would not fit below 45% of the sample rate and come back as false lower tones. Of a wave that is no sine, as many overtones are left as there is room for.
 - **The sounds** are our own settings, and follow no recording and no DX7 patch.
+- **It stays in the middle.** A sine that is bent by one at the same pitch is more above zero than below, or the other way round. That part, below 2 Hz, is taken out. The same goes for `fmsynth` and `dx7-lead`.
 
 A note played harder is brighter on the FM instruments: `touch` is the power of the velocity that `modIndex` is multiplied by. Songs that use `.vel()` on `fm` or `lead` sound a little softer than before it was there. `.touch(0)` brings that back.
 

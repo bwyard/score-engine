@@ -1,7 +1,7 @@
 //! Six operators, each a wave with its own pitch and envelope, that bend the phase of each other or are heard.
 //! Electric pianos, bells, basses, brass and organs.
 
-use super::fm::{HIGHEST, turned};
+use super::fm::{HIGHEST, Middle, turned};
 use super::line::{EVERY, Line};
 use super::strike::{CURVED, fall};
 use super::{Note, has_ended};
@@ -430,6 +430,7 @@ pub struct Fm6 {
     shape: f32,
     /// Pitch envelope, as a multiple.
     pitch: Line,
+    middle: Middle,
     level: AdsrState,
     gain: Line,
     pub age: u32,
@@ -454,6 +455,7 @@ impl Fm6 {
             itself: Line::at(0.0),
             shape: 1.0,
             pitch: Line::at((settings.pitch_from / 12.0).exp2()),
+            middle: Middle::default(),
             level: AdsrState::IDLE,
             gain: Line::at(0.0),
             age: 0,
@@ -536,6 +538,7 @@ impl Fm6 {
         self.shape = shape(bending.reach(part, highest).of_waves, highest);
 
         let (gain, level) = adsr_curve_step(self.level, &settings.level, CURVED, held, dt);
+        self.middle = self.middle.at(sample_rate);
         self.level = level;
         self.gain = self.gain.towards(gain);
     }
@@ -586,8 +589,9 @@ impl Fm6 {
             };
             state.phase = (state.phase + turn).fract();
         }
-        let sound = sum(&sounds, heard);
+        let (sound, middle) = self.middle.without(sum(&sounds, heard));
         let gain = self.gain.now();
+        self.middle = middle;
         self.pitch = self.pitch.next();
         self.itself = self.itself.next();
         self.gain = self.gain.next();
