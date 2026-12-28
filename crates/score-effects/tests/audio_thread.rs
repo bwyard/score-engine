@@ -1,10 +1,12 @@
 //! No effect allocates or frees memory after its start.
 
 use score_effects::{
-    Chorus, ChorusSettings, Compressor, CompressorSettings, Curve, Distortion, DistortionSettings,
-    Echo, EchoSettings, Equalizer, EqualizerSettings, Filter, FilterKind, FilterSettings, Flanger,
-    FlangerSettings, Gate, GateSettings, Grains, GrainsSettings, Limiter, LimiterSettings, Phaser,
-    PhaserSettings, Resonator, ResonatorSettings, Reverb, ReverbSettings, Rotary, RotarySettings,
+    AutoPan, AutoPanSettings, Chorus, ChorusSettings, Compressor, CompressorSettings, Crusher,
+    CrusherSettings, Curve, Distortion, DistortionSettings, Echo, EchoSettings, Equalizer,
+    EqualizerSettings, Filter, FilterKind, FilterSettings, Flanger, FlangerSettings, Gate,
+    GateSettings, Grains, GrainsSettings, Limiter, LimiterSettings, Phaser, PhaserSettings,
+    Resonator, ResonatorSettings, Reverb, ReverbSettings, Rotary, RotarySettings, Sway, Widener,
+    WidenerSettings,
 };
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -153,6 +155,48 @@ fn turning_every_setting_of_what_filters_and_follows_never_allocates_or_frees() 
             compressor.jump_to(pressed);
             gate.silence();
             gate.jump_to(gated);
+        }
+    }
+    assert_eq!(CALLS.with(Cell::get), before);
+}
+
+#[test]
+fn turning_every_setting_of_what_crushes_and_moves_aside_never_allocates_or_frees() {
+    let mut crusher = Crusher::new(CrusherSettings::default(), 48_000.0);
+    let mut widener = Widener::new(WidenerSettings::default(), 48_000.0);
+    let mut panner = AutoPan::new(AutoPanSettings::default(), 48_000.0);
+    let before = CALLS.with(Cell::get);
+    assert!(before > 0, "nothing is counted");
+    for n in 0..20_000_u16 {
+        let x = f32::from(n % 1_000) / 1_000.0;
+        let coarse = CrusherSettings {
+            amount: x,
+            bits: 32.0 * x,
+        };
+        let wide = WidenerSettings {
+            amount: x,
+            width: 2.0 * x,
+        };
+        let moving = AutoPanSettings {
+            amount: x,
+            rate: 50.0 * x,
+            depth: x,
+            sway: if n % 5_000 < 2_500 {
+                Sway::Sine
+            } else {
+                Sway::Triangle
+            },
+        };
+        crusher.step([x; 2], coarse);
+        widener.step([x; 2], wide);
+        panner.step([x; 2], moving);
+        panner.step_at([x; 2], moving, f64::from(x));
+        if n % 1_000 == 0 {
+            crusher.jump_to(coarse);
+            widener.silence();
+            widener.jump_to(wide);
+            panner.silence();
+            panner.jump_to(moving);
         }
     }
     assert_eq!(CALLS.with(Cell::get), before);

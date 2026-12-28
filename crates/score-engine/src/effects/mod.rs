@@ -9,17 +9,16 @@ mod swirl;
 
 use crate::convert::whole;
 use crate::params::{Accepts, Listed, Params, Takes, Unit};
-use colour::{Crusher, Width};
 use score_effects::{
-    Chorus, ChorusSettings, Compressor, CompressorSettings, Distortion, DistortionSettings, Echo,
-    EchoSettings, Equalizer, EqualizerSettings, Filter, FilterSettings, Flanger, FlangerSettings,
-    Gate, GateSettings, Limiter, LimiterSettings, Past, Phaser, PhaserSettings, Reverb,
-    ReverbSettings, Rotary, RotarySettings,
+    AutoPan, AutoPanSettings, Chorus, ChorusSettings, Compressor, CompressorSettings, Crusher,
+    CrusherSettings, Distortion, DistortionSettings, Echo, EchoSettings, Equalizer,
+    EqualizerSettings, Filter, FilterSettings, Flanger, FlangerSettings, Gate, GateSettings,
+    Limiter, LimiterSettings, Phaser, PhaserSettings, Reverb, ReverbSettings, Rotary,
+    RotarySettings, Widener, WidenerSettings,
 };
 use score_voices::Frame;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
-use swirl::AutoPan;
 pub use swirl::Time;
 
 /// Every effect of the song language, in the order of the alphabet.
@@ -108,12 +107,9 @@ pub enum Settings {
     Compressor(CompressorSettings),
     Limiter(LimiterSettings),
     Gate(GateSettings),
-    Crusher {
-        crusher: Crusher,
-        wet: f32,
-    },
+    Crusher(CrusherSettings),
     Width {
-        width: Width,
+        widener: WidenerSettings,
         samples: usize,
     },
     Chorus {
@@ -129,7 +125,7 @@ pub enum Settings {
         rotary: RotarySettings,
         samples: usize,
     },
-    AutoPan(AutoPan),
+    AutoPan(AutoPanSettings),
     Reverb {
         room: ReverbSettings,
         gap: usize,
@@ -165,13 +161,10 @@ impl Settings {
             "compressor" => Self::Compressor(dynamics::compressor(params)),
             "limiter" => Self::Limiter(dynamics::limiter(params)),
             "gate" => Self::Gate(dynamics::gate(params)),
-            "bitcrusher" => Self::Crusher {
-                crusher: Crusher::read(params),
-                wet: wet(1.0),
-            },
+            "bitcrusher" => Self::Crusher(colour::crusher(params, wet(1.0))),
             "stereo-widener" => Self::Width {
-                width: Width::read(params),
-                samples: reach(Width::REACH, sample_rate),
+                widener: colour::widener(params),
+                samples: reach(Widener::REACH, sample_rate),
             },
             "chorus" => Self::Chorus {
                 chorus: swirl::chorus(params, wet(0.5)),
@@ -186,7 +179,7 @@ impl Settings {
                 rotary: swirl::rotary(params, wet(1.0)),
                 samples: reach(Rotary::REACH, sample_rate),
             },
-            "autopan" => Self::AutoPan(AutoPan::read(params)),
+            "autopan" => Self::AutoPan(swirl::autopan(params)),
             "reverb" => {
                 let room = space::room(params, wet(0.3));
                 Self::Reverb {
@@ -220,9 +213,10 @@ impl Settings {
 /// What an effect needs to know of the past.
 #[derive(Clone, Debug)]
 enum Memory {
-    Nothing,
+    AutoPan(AutoPan),
+    Crusher(Crusher),
     Distortion(Distortion),
-    Width(Past<Frame>),
+    Width(Widener),
     Flanger(Flanger),
     Chorus(Chorus),
     Echo(Echo),
@@ -259,7 +253,7 @@ impl Effect {
                 Memory::Distortion(Distortion::new(settings, sample_rate))
             }
             Settings::Delay { echo, .. } => Memory::Echo(Echo::new(echo, echo.time, sample_rate)),
-            Settings::Width { samples, .. } => Memory::Width(Past::silent(samples)),
+            Settings::Width { widener, .. } => Memory::Width(Widener::new(widener, sample_rate)),
             Settings::Flanger { flanger, .. } => {
                 Memory::Flanger(Flanger::new(flanger, sample_rate).at_full_level())
             }
@@ -280,37 +274,19 @@ impl Effect {
             }
             Settings::Rotary { rotary, .. } => Memory::Rotary(Rotary::new(rotary, sample_rate)),
             Settings::Reverb { room, .. } => Memory::Room(Box::new(Reverb::new(room, sample_rate))),
-            Settings::Crusher { .. } | Settings::AutoPan(_) => Memory::Nothing,
+            Settings::Crusher(settings) => Memory::Crusher(Crusher::new(settings, sample_rate)),
+            Settings::AutoPan(settings) => Memory::AutoPan(AutoPan::new(settings, sample_rate)),
         };
         Self { settings, memory }
     }
 
-    /// True when it is the same effect with other settings, and has memory enough for them.
+    /// True when it is the same effect with other settings, and has memory enough for them. It glides to them by itself.
     fn can_become(&self, settings: &Settings) -> bool {
         std::mem::discriminant(&self.settings) == std::mem::discriminant(settings)
             && match (&self.memory, settings) {
                 (Memory::Echo(memory), Settings::Delay { echo, .. }) => memory.reaches(echo.time),
                 _ => true,
             }
-    }
-
-    /// True when it goes to these settings without a click by itself.
-    fn glides_to(&self, settings: &Settings) -> bool {
-        matches!(
-            self.memory,
-            Memory::Chorus(_)
-                | Memory::Compressor(_)
-                | Memory::Distortion(_)
-                | Memory::Echo(_)
-                | Memory::Equaliser(_)
-                | Memory::Filter(_)
-                | Memory::Flanger(_)
-                | Memory::Gate(_)
-                | Memory::Limiter(_)
-                | Memory::Phaser(_)
-                | Memory::Rotary(_)
-                | Memory::Room(_)
-        ) && self.can_become(settings)
     }
 
     /// Take its settings at once. Only for when nothing is heard.
@@ -321,6 +297,9 @@ impl Effect {
             }
             (Memory::Chorus(memory), Settings::Chorus { chorus, .. }) => memory.jump_to(*chorus),
             (Memory::Echo(memory), Settings::Delay { echo, .. }) => memory.jump_to(*echo),
+            (Memory::AutoPan(memory), Settings::AutoPan(settings)) => memory.jump_to(*settings),
+            (Memory::Crusher(memory), Settings::Crusher(settings)) => memory.jump_to(*settings),
+            (Memory::Width(memory), Settings::Width { widener, .. }) => memory.jump_to(*widener),
             (Memory::Flanger(memory), Settings::Flanger { flanger, .. }) => {
                 memory.jump_to(*flanger);
             }
@@ -381,21 +360,15 @@ fn play(settings: &Settings, memory: &mut Memory, input: Frame, moment: Moment) 
         (Settings::Rotary { rotary, .. }, Memory::Rotary(memory)) => {
             memory.step_at(input, *rotary, time.seconds())
         }
-        (Settings::Width { width, samples }, Memory::Width(past)) => {
-            let output = width.at(input, past.ago(samples - 1));
-            past.append(input);
-            output
-        }
+        (Settings::Width { widener, .. }, Memory::Width(memory)) => memory.step(input, *widener),
         (Settings::Delay { echo, .. }, Memory::Echo(memory)) => memory.step(input, *echo),
         (Settings::Reverb { room, .. }, Memory::Room(memory)) => memory.step(input, *room),
-        (Settings::Crusher { crusher, wet }, _) => mix(input, crusher.at(input), *wet),
-        (Settings::AutoPan(pan), _) => pan.at(input, time),
+        (Settings::Crusher(settings), Memory::Crusher(memory)) => memory.step(input, *settings),
+        (Settings::AutoPan(settings), Memory::AutoPan(memory)) => {
+            memory.step_at(input, *settings, time.seconds())
+        }
         _ => input,
     }
-}
-
-fn mix(dry: Frame, wet: Frame, amount: f32) -> Frame {
-    both(dry, wet, |dry, wet| dry * (1.0 - amount) + wet * amount)
 }
 
 /// The same sum for left and right.
@@ -453,8 +426,7 @@ impl Chain {
                     .zip(&settings)
                     .all(|(effect, settings)| fits(effect, settings))
         };
-        let is_smooth =
-            all(|effect, settings| effect.settings == *settings || effect.glides_to(settings));
+        let is_smooth = all(Effect::can_become);
         if same_track && all(|effect, settings| effect.settings == *settings) {
             return (self, Wanted { settings, spare });
         }
@@ -601,7 +573,7 @@ mod tests {
     fn times(width: f32) -> Settings {
         let params = serde_json::json!({ "width": width });
         Settings::Width {
-            width: Width::read(Params::new(params.as_object().expect("settings"))),
+            widener: colour::widener(Params::new(params.as_object().expect("settings"))),
             samples: 1,
         }
     }
@@ -679,7 +651,30 @@ mod tests {
     }
 
     #[test]
-    fn what_filters_and_follows_takes_a_setting_turned_in_silence_at_once() {
+    fn every_other_effect_takes_a_setting_turned_in_silence_at_once_too() {
+        // When the autopan is at one side.
+        let moment = Moment {
+            time: Time {
+                samples: 250.0,
+                sample_rate: RATE,
+            },
+            ..NOW
+        };
+        let listen = |chain: Chain, input: &[f32]| {
+            input
+                .iter()
+                .fold((Vec::new(), chain), |(heard, chain), sample| {
+                    let (frame, next) = chain.step([*sample, -*sample], moment);
+                    ([heard, frame.to_vec()].concat(), next)
+                })
+        };
+        let crusher = |bits| Settings::Crusher(CrusherSettings { amount: 1.0, bits });
+        let autopan = |depth| {
+            Settings::AutoPan(AutoPanSettings {
+                depth,
+                ..AutoPanSettings::default()
+            })
+        };
         let filter = |pitch| Settings::Filter {
             filter: FilterSettings {
                 pitch,
@@ -714,6 +709,9 @@ mod tests {
             (eq(-30.0), eq(6.0)),
             (compressor(0.0), compressor(12.0)),
             (gate(0.0), gate(-40.0)),
+            (crusher(16.0), crusher(2.0)),
+            (times(1.0), times(2.0)),
+            (autopan(0.0), autopan(1.0)),
         ] {
             let (_, struck) = listen(chain(&[before]), &[0.5, 0.2]);
             let (_, quiet) = listen(struck, &[0.0; 500]);
@@ -761,7 +759,7 @@ mod tests {
 
     #[test]
     fn an_edit_carries_on_from_the_last_sample_and_fades_into_the_new_sound() {
-        let edits = [vec![times(1.0)], vec![], vec![delay(4)]];
+        let edits = [vec![], vec![delay(4)]];
         for settings in edits {
             let (_, played) = listen(chain(&[times(2.0)]), &[0.4; 9]);
             let steady = settings.first().map_or(0.4, |first| match first {

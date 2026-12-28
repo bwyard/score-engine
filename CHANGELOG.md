@@ -2,11 +2,11 @@
 
 ## Not yet released
 
-Two things sound different: the moment when one of these four effects is turned while it plays, and a `lowshelf` or `highshelf` in a track that moves its resonance.
+Two things sound different: the moment when one of these seven effects is turned while it plays, and a `lowshelf` or `highshelf` in a track that moves its resonance.
 
 ### Changed
 
-- `filter`, `eq`, `compressor` and `gate` glide to new settings, two thirds of the way in 20 milliseconds, and another `type` of filter fades in over 50. Until now the step was spread over 5 milliseconds.
+- `filter`, `eq`, `compressor` and `gate` glide to new settings, two thirds of the way in 20 milliseconds, and another `type` of filter fades in over 50. So do `autopan`, `bitcrusher` and `stereo-widener`, where other `bits`, or another `rate` or `shape` of the autopan, fade in over 50. Until now the step was spread over 5 milliseconds.
 - A `lowshelf` or `highshelf` no longer changes when the track moves the resonance. A shelf has none.
 
 ### New in `score-effects`
@@ -15,6 +15,8 @@ Two things sound different: the moment when one of these four effects is turned 
 - `Equalizer`: lows, mids and highs, each up to 40 decibels up or down.
 - `Compressor`, with `reduction` for a meter.
 - `Gate`.
+- `Crusher`, `Widener` and `AutoPan`. With these every effect of a song is there for other programs.
+- `pan`: how loud a sound is on each side when it stands at a place.
 
 ## 0.2.0 (2026-12-27)
 

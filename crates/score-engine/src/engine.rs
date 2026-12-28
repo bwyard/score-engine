@@ -1,9 +1,10 @@
-use crate::bar::{Bar, Event, MAX_SENDS, MAX_TRACKS, Manner, Mix, Send, Touch, Track, pan};
+use crate::bar::{Bar, Event, MAX_SENDS, MAX_TRACKS, Manner, Mix, Send, Touch, Track};
 use crate::convert::{approximate, exact, narrow, whole};
 use crate::duck::Ducking;
 use crate::effects::{self, Chain, Time};
 use crate::motion::{Moment, Motion, Movement, Moving};
 use rayon::prelude::*;
+use score_effects::pan;
 use score_voices::Frame;
 use score_voices::engine::{Instrument, MOST_NOTES, Note, Voice};
 use std::mem::{Discriminant, discriminant};

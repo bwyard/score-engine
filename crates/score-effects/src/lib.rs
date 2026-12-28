@@ -1,6 +1,6 @@
 //! Effects, one stereo frame at a time: [`Reverb`], [`Echo`], [`Chorus`], [`Flanger`], [`Phaser`], [`Rotary`],
-//! [`Distortion`], [`Filter`], [`Equalizer`], [`Compressor`], [`Gate`], [`Limiter`], [`Grains`] and [`Resonator`], a
-//! body that rings.
+//! [`AutoPan`], [`Widener`], [`Distortion`], [`Crusher`], [`Filter`], [`Equalizer`], [`Compressor`], [`Gate`],
+//! [`Limiter`], [`Grains`] and [`Resonator`], a body that rings.
 //!
 //! An effect takes all of its memory in `new`. After that nothing allocates, so every `step`, `silence` and `jump_to`,
 //! and [`Resonator::strike`], can run on an audio thread. The settings are given with every frame, and a changed one
@@ -52,11 +52,14 @@
 //! | Equalizer | 3 up or down | -40, which takes a band out |
 //! | Compressor | threshold -18, ratio 2 | threshold -30, ratio 8, makeup 12 |
 //! | Distortion | `Warm`, drive 0.3, amount 0.5 | `Soft`, drive 0.2, amount 1 |
+//! | Crusher | bits 10 | bits 4 |
 //! | Filter | `LowPass`, pitch 4,000 | `LowPass`, pitch 400, resonance 5 |
 //! | Phaser | rate 0.3, depth 0.5, feedback 0.3 | rate 0.5, depth 1, 8 stages, feedback 0.7 |
 //! | Flanger | rate 0.1, depth 0.3, feedback 0.3 | rate 0.25, depth 1, feedback 0.8 |
 //! | Chorus | rate 0.5, depth 0.3, 2 voices | rate 1.5, depth 0.8, 4 voices |
 //! | Rotary | speed 0, depth 0.4 | speed 1, depth 0.8 |
+//! | Autopan | rate 0.2, depth 0.3 | rate 2, depth 1 |
+//! | Widener | width 1.3 | width 2 |
 //! | Echo | repeats 0.3, amount 0.2 | repeats 0.7, amount 0.5 |
 //! | Reverb | length 1.5, amount 0.15 | length 6, amount 0.5 |
 //! | Limiter | ceiling -1 | ceiling -12 |
@@ -70,8 +73,8 @@
 //! tone at its pitch by its resonance, an equalizer and a compressor by the decibels they are given, and long echoes and rooms add up what is held.
 //! Only a limiter at the end keeps all of that below full level.
 //!
-//! Chorus, flanger, phaser and rotary move by a clock of their own. In a song they can go by its time instead, so that
-//! they sound the same whenever it plays. Count the samples in `u64`, because `u32` is full after a day:
+//! Chorus, flanger, phaser, rotary and autopan move by a clock of their own. In a song they can go by its time
+//! instead, so that they sound the same whenever it plays. Count the samples in `u64`, because `u32` is full after a day:
 //!
 //! ```
 //! use score_effects::{Chorus, ChorusSettings};
@@ -94,9 +97,11 @@
     )
 )]
 
+mod autopan;
 mod band;
 mod chorus;
 mod compressor;
+mod crusher;
 mod distortion;
 mod echo;
 mod equalizer;
@@ -117,9 +122,12 @@ mod slide;
 mod sweep;
 #[cfg(test)]
 mod test_support;
+mod widener;
 
+pub use autopan::{AutoPan, AutoPanSettings, Sway, pan};
 pub use chorus::{Chorus, ChorusSettings};
 pub use compressor::{Compressor, CompressorSettings};
+pub use crusher::{Crusher, CrusherSettings};
 pub use distortion::{Curve, Distortion, DistortionSettings};
 pub use echo::{Echo, EchoSettings, beats};
 pub use equalizer::{Equalizer, EqualizerSettings};
@@ -133,6 +141,7 @@ pub use phaser::{Phaser, PhaserSettings};
 pub use resonator::{Resonator, ResonatorSettings};
 pub use reverb::{Reverb, ReverbSettings};
 pub use rotary::{Rotary, RotarySettings};
+pub use widener::{Widener, WidenerSettings};
 
 /// Left and right.
 pub type Frame = [f32; 2];

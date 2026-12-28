@@ -197,25 +197,58 @@ fn changing_effects_while_they_sound_does_not_click() {
     }
 }
 
+/// How much sharper a long tone bends when its effect is turned, against its sharpest bend before that. With
+/// `is_bending`, against its sharpest bend afterwards too.
+///
 /// A click is a sharp bend in the wave, even where the wave does not jump.
+fn bend_when_turned(before: &Value, after: &Value, is_bending: bool) -> f32 {
+    // The note plays on over the bar line. There it is near the top of a wave, where a jump of its level shows.
+    let held = |notes: Value, effect: &Value| {
+        let params = json!({ "wave": "sine", "envelope": { "attack": 0.1, "sustain": 1 } });
+        with_effects("a", params, notes, json!([effect]))
+    };
+    let note = json!([{ "beat": 0, "frequency": 220.1, "seconds": 3.8 }]);
+    let heard = song(vec![vec![held(note, before)], vec![held(json!([]), after)]]);
+    let bend = |part: std::ops::Range<usize>| {
+        heard[part].windows(3).fold(0.0_f32, |most, x| {
+            most.max((x[2] - 2.0 * x[1] + x[0]).abs())
+        })
+    };
+    let still = bend(at(1.5)..at(1.99));
+    let later = if is_bending {
+        bend(at(2.8)..at(3.3))
+    } else {
+        0.0
+    };
+    bend(at(1.99)..at(2.3)) / still.max(later)
+}
+
 #[test]
 fn turning_an_effect_bends_a_tone_hardly_more_than_the_tone_itself() {
-    let reverb = |params: Value| json!({ "effect": "reverb", "params": params });
+    let named =
+        |name: &'static str| move |params: Value| json!({ "effect": name, "params": params });
+    let [reverb, chorus, flanger, phaser, rotary, filter, autopan] = [
+        "reverb", "chorus", "flanger", "phaser", "rotary", "filter", "autopan",
+    ]
+    .map(named);
     let warm = |mix: f32| json!({ "effect": "saturation", "params": { "mix": mix } });
-    let chorus = |params: Value| json!({ "effect": "chorus", "params": params });
-    let flanger = |params: Value| json!({ "effect": "flanger", "params": params });
-    let phaser = |params: Value| json!({ "effect": "phaser", "params": params });
-    let rotary = |params: Value| json!({ "effect": "rotary", "params": params });
     let ceiling = |level: i8| json!({ "effect": "limiter", "params": { "ceiling": level } });
-    let filter = |params: Value| json!({ "effect": "filter", "params": params });
     let eq = |low: i8| json!({ "effect": "eq", "params": { "low": low } });
     let compressor = |makeup: u8| json!({ "effect": "compressor", "params": { "makeup": makeup } });
     let gate = |threshold: i8| json!({ "effect": "gate", "params": { "threshold": threshold, "attack": 0.02 } });
+    let crusher = |bits: u8| json!({ "effect": "bitcrusher", "params": { "bits": bits } });
+    let widener = |width: f32| json!({ "effect": "stereo-widener", "params": { "width": width } });
     // These bend the tone more, or make it louder, once they are turned. They are compared with that too.
     let bending = [
         (warm(0.1), warm(0.9)),
         (ceiling(-40), ceiling(-30)),
         (eq(-40), eq(0)),
+        (crusher(12), crusher(5)),
+        (widener(1.0), widener(2.0)),
+        (
+            autopan(json!({ "depth": 0 })),
+            autopan(json!({ "depth": 1, "rate": 3 })),
+        ),
         (compressor(0), compressor(12)),
         (gate(-3), gate(-60)),
         (
@@ -243,6 +276,12 @@ fn turning_an_effect_bends_a_tone_hardly_more_than_the_tone_itself() {
         (warm(0.9), warm(0.1)),
         (ceiling(-30), ceiling(-40)),
         (eq(0), eq(-40)),
+        (crusher(5), crusher(12)),
+        (widener(2.0), widener(0.0)),
+        (
+            autopan(json!({ "shape": "sine" })),
+            autopan(json!({ "shape": "triangle" })),
+        ),
         (compressor(12), compressor(0)),
         (gate(-60), gate(-3)),
         (
@@ -271,27 +310,7 @@ fn turning_an_effect_bends_a_tone_hardly_more_than_the_tone_itself() {
         .into_iter()
         .chain(plain.map(|turn| (turn, false)));
     for ((before, after), is_bending) in turns {
-        // One long note, which plays on over the bar line. There it is near the top of a wave, where a jump of its
-        // level shows.
-        let held = |notes: Value, effect: &Value| {
-            let params = json!({ "wave": "sine", "envelope": { "attack": 0.1, "sustain": 1 } });
-            with_effects("a", params, notes, json!([effect]))
-        };
-        let note = json!([{ "beat": 0, "frequency": 220.1, "seconds": 3.8 }]);
-        let heard = song(vec![
-            vec![held(note, &before)],
-            vec![held(json!([]), &after)],
-        ]);
-        let bend = |part: &[f32]| {
-            part.windows(3).fold(0.0_f32, |most, x| {
-                most.max((x[2] - 2.0 * x[1] + x[0]).abs())
-            })
-        };
-        let mut still = bend(&heard[at(1.5)..at(1.99)]);
-        if is_bending {
-            still = still.max(bend(&heard[at(2.8)..at(3.3)]));
-        }
-        let change = bend(&heard[at(1.99)..at(2.3)]) / still;
+        let change = bend_when_turned(&before, &after, is_bending);
         assert!(change < 2.0, "{change} from {before} to {after}");
     }
 }
