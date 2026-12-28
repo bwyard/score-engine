@@ -1,5 +1,21 @@
 # Changelog
 
+## Not yet released
+
+No song sounds different, except in the moment when one of these four effects is turned while it plays.
+
+### Changed
+
+- `filter`, `eq`, `compressor` and `gate` glide to new settings, two thirds of the way in 20 milliseconds, and another `type` of filter fades in over 50. Until now the step was spread over 5 milliseconds.
+- A `lowshelf` or `highshelf` no longer changes when the track moves the resonance. A shelf has none.
+
+### New in `score-effects`
+
+- `Filter`, of eight kinds. `step_moved` lets an envelope or a wave move it at every sample.
+- `Equalizer`: lows, mids and highs, each up to 40 decibels up or down.
+- `Compressor`, with `reduction` for a meter.
+- `Gate`.
+
 ## 0.2.0 (2026-12-27)
 
 Twelve new instruments, an effect and a filter. Some songs from 0.1.0 sound different: those with one of the seven instruments of stacked saws below, with drums whose `decay` is below 5 milliseconds, with high notes of `synclead`, or started in the middle with an effect that moves.

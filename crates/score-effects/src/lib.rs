@@ -1,5 +1,6 @@
 //! Effects, one stereo frame at a time: [`Reverb`], [`Echo`], [`Chorus`], [`Flanger`], [`Phaser`], [`Rotary`],
-//! [`Distortion`], [`Limiter`], [`Grains`] and [`Resonator`], a body that rings.
+//! [`Distortion`], [`Filter`], [`Equalizer`], [`Compressor`], [`Gate`], [`Limiter`], [`Grains`] and [`Resonator`], a
+//! body that rings.
 //!
 //! An effect takes all of its memory in `new`. After that nothing allocates, so every `step`, `silence` and `jump_to`,
 //! and [`Resonator::strike`], can run on an audio thread. The settings are given with every frame, and a changed one
@@ -47,7 +48,11 @@
 //!
 //! | Effect | Gentle | Strong |
 //! |---|---|---|
+//! | Gate | threshold -50, ratio 3 | threshold -30, ratio 10 |
+//! | Equalizer | 3 up or down | -40, which takes a band out |
+//! | Compressor | threshold -18, ratio 2 | threshold -30, ratio 8, makeup 12 |
 //! | Distortion | `Warm`, drive 0.3, amount 0.5 | `Soft`, drive 0.2, amount 1 |
+//! | Filter | `LowPass`, pitch 4,000 | `LowPass`, pitch 400, resonance 5 |
 //! | Phaser | rate 0.3, depth 0.5, feedback 0.3 | rate 0.5, depth 1, 8 stages, feedback 0.7 |
 //! | Flanger | rate 0.1, depth 0.3, feedback 0.3 | rate 0.25, depth 1, feedback 0.8 |
 //! | Chorus | rate 0.5, depth 0.3, 2 voices | rate 1.5, depth 0.8, 4 voices |
@@ -56,12 +61,13 @@
 //! | Reverb | length 1.5, amount 0.15 | length 6, amount 0.5 |
 //! | Limiter | ceiling -1 | ceiling -12 |
 //!
-//! They usually go in the order of this table. Distortion comes first, because it would smear echoes, and the limiter
-//! last.
+//! They usually go in the order of this table. Distortion comes before echoes, because it would smear them, and the
+//! limiter last.
 //!
 //! Full level is 1. Below it there is room for several effects: chorus, flanger and phaser make a held tone up to 6.5
 //! dB louder. With much feedback, the sweep of a flanger or a phaser swells by up to 15 dB for a moment when it crosses
-//! a tone. Distortion makes quiet sounds louder by what `drive` says, and long echoes and rooms add up what is held.
+//! a tone. Distortion makes quiet sounds louder by what `drive` says, a filter a
+//! tone at its pitch by its resonance, an equalizer and a compressor by the decibels they are given, and long echoes and rooms add up what is held.
 //! Only a limiter at the end keeps all of that below full level.
 //!
 //! Chorus, flanger, phaser and rotary move by a clock of their own. In a song they can go by its time instead, so that
@@ -88,27 +94,38 @@
     )
 )]
 
+mod band;
 mod chorus;
+mod compressor;
 mod distortion;
 mod echo;
+mod equalizer;
+mod filter;
 mod flanger;
+mod gate;
 mod glide;
 mod grains;
 mod hold;
 mod limiter;
+mod loudness;
 mod past;
 mod phaser;
 mod resonator;
 mod reverb;
 mod rotary;
+mod slide;
 mod sweep;
 #[cfg(test)]
 mod test_support;
 
 pub use chorus::{Chorus, ChorusSettings};
+pub use compressor::{Compressor, CompressorSettings};
 pub use distortion::{Curve, Distortion, DistortionSettings};
 pub use echo::{Echo, EchoSettings, beats};
+pub use equalizer::{Equalizer, EqualizerSettings};
+pub use filter::{Filter, FilterKind, FilterSettings};
 pub use flanger::{Flanger, FlangerSettings};
+pub use gate::{Gate, GateSettings};
 pub use grains::{Grains, GrainsSettings};
 pub use limiter::{Limiter, LimiterSettings};
 pub use past::Past;

@@ -1,9 +1,10 @@
 //! No effect allocates or frees memory after its start.
 
 use score_effects::{
-    Chorus, ChorusSettings, Curve, Distortion, DistortionSettings, Echo, EchoSettings, Flanger,
-    FlangerSettings, Grains, GrainsSettings, Limiter, LimiterSettings, Phaser, PhaserSettings,
-    Resonator, ResonatorSettings, Reverb, ReverbSettings, Rotary, RotarySettings,
+    Chorus, ChorusSettings, Compressor, CompressorSettings, Curve, Distortion, DistortionSettings,
+    Echo, EchoSettings, Equalizer, EqualizerSettings, Filter, FilterKind, FilterSettings, Flanger,
+    FlangerSettings, Gate, GateSettings, Grains, GrainsSettings, Limiter, LimiterSettings, Phaser,
+    PhaserSettings, Resonator, ResonatorSettings, Reverb, ReverbSettings, Rotary, RotarySettings,
 };
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -87,6 +88,71 @@ fn turning_every_setting_of_what_echoes_and_rings_never_allocates_or_frees() {
             body.jump_to(string);
             body.silence();
             body.strike(x);
+        }
+    }
+    assert_eq!(CALLS.with(Cell::get), before);
+}
+
+#[test]
+fn turning_every_setting_of_what_filters_and_follows_never_allocates_or_frees() {
+    let mut filter = Filter::new(FilterSettings::default(), 48_000.0);
+    let mut equalizer = Equalizer::new(EqualizerSettings::default(), 48_000.0);
+    let mut compressor = Compressor::new(CompressorSettings::default(), 48_000.0);
+    let mut gate = Gate::new(GateSettings::default(), 48_000.0);
+    let before = CALLS.with(Cell::get);
+    assert!(before > 0, "nothing is counted");
+    for n in 0..20_000_u16 {
+        let x = f32::from(n % 1_000) / 1_000.0;
+        let filtered = FilterSettings {
+            amount: x,
+            kind: if n % 5_000 < 2_500 {
+                FilterKind::Peak
+            } else {
+                FilterKind::HighPass
+            },
+            pitch: 20_000.0 * x,
+            resonance: 10.0 * x,
+            gain: 40.0 * x,
+        };
+        let bands = EqualizerSettings {
+            amount: x,
+            low: -40.0 * x,
+            mid: 40.0 * x,
+            high: x,
+        };
+        let pressed = CompressorSettings {
+            amount: x,
+            threshold: -60.0 * x,
+            ratio: 100.0 * x,
+            knee: 40.0 * x,
+            attack: x,
+            release: x,
+            makeup: x,
+        };
+        let gated = GateSettings {
+            amount: x,
+            threshold: -60.0 * x,
+            ratio: 100.0 * x,
+            attack: x,
+            release: x,
+        };
+        filter.step([x; 2], filtered);
+        filter.step_moved([x; 2], filtered, |now| FilterSettings {
+            pitch: now.pitch * x,
+            ..now
+        });
+        equalizer.step([x; 2], bands);
+        compressor.step([x; 2], pressed);
+        gate.step([x; 2], gated);
+        if n % 1_000 == 0 {
+            filter.silence();
+            filter.jump_to(filtered);
+            equalizer.silence();
+            equalizer.jump_to(bands);
+            compressor.silence();
+            compressor.jump_to(pressed);
+            gate.silence();
+            gate.jump_to(gated);
         }
     }
     assert_eq!(CALLS.with(Cell::get), before);

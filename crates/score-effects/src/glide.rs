@@ -26,6 +26,14 @@ impl Pace {
         }
     }
 
+    /// Twice as fast, for a level that follows another one on its way: together they take as long as one.
+    pub fn of_two(self) -> Self {
+        Self {
+            level: 2.0 * self.level,
+            ..self
+        }
+    }
+
     /// One sample closer.
     pub fn toward(self, now: f32, wanted: f32) -> f32 {
         let left = wanted - now;
@@ -81,6 +89,16 @@ impl<T: Copy + PartialEq> Fade<T> {
             to: change(self.to),
             share: self.share,
         }
+    }
+
+    /// Where it ends.
+    pub fn aim(&self) -> T {
+        self.to
+    }
+
+    /// Until it has ended: where it comes from, and how much is heard of the new one.
+    pub fn behind(&self) -> Option<(T, f32)> {
+        (self.share < 1.0).then_some((self.from, self.share))
     }
 
     /// True when it has nothing left to do.

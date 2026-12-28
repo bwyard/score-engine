@@ -10,11 +10,10 @@ mod swirl;
 use crate::convert::whole;
 use crate::params::{Accepts, Listed, Params, Takes, Unit};
 use colour::{Crusher, Width};
-use dynamics::{Compressor, Gate, Opening};
-use filter::{Band, Charge, Filter};
 use score_effects::{
-    Chorus, ChorusSettings, Distortion, DistortionSettings, Echo, EchoSettings, Flanger,
-    FlangerSettings, Limiter, LimiterSettings, Past, Phaser, PhaserSettings, Reverb,
+    Chorus, ChorusSettings, Compressor, CompressorSettings, Distortion, DistortionSettings, Echo,
+    EchoSettings, Equalizer, EqualizerSettings, Filter, FilterSettings, Flanger, FlangerSettings,
+    Gate, GateSettings, Limiter, LimiterSettings, Past, Phaser, PhaserSettings, Reverb,
     ReverbSettings, Rotary, RotarySettings,
 };
 use score_voices::Frame;
@@ -101,16 +100,14 @@ pub enum Settings {
         samples: usize,
     },
     Filter {
-        band: Band,
-        /// The band where the song put it.
-        still: Filter,
+        filter: FilterSettings,
         /// Goes where the movement of the track sends it.
         moves: bool,
     },
-    Equaliser([Filter; 3]),
-    Compressor(Compressor),
+    Equaliser(EqualizerSettings),
+    Compressor(CompressorSettings),
     Limiter(LimiterSettings),
-    Gate(Gate),
+    Gate(GateSettings),
     Crusher {
         crusher: Crusher,
         wet: f32,
@@ -160,18 +157,14 @@ impl Settings {
                     samples: reach(echo.time, sample_rate),
                 }
             }
-            "filter" => {
-                let band = Band::read(params);
-                Self::Filter {
-                    band,
-                    still: band.at(sample_rate),
-                    moves: params.is_marked("moves"),
-                }
-            }
-            "eq" => Self::Equaliser(Band::equaliser(params).map(|band| band.at(sample_rate))),
-            "compressor" => Self::Compressor(Compressor::read(params, sample_rate)),
+            "filter" => Self::Filter {
+                filter: filter::filter(params),
+                moves: params.is_marked("moves"),
+            },
+            "eq" => Self::Equaliser(filter::equaliser(params)),
+            "compressor" => Self::Compressor(dynamics::compressor(params)),
             "limiter" => Self::Limiter(dynamics::limiter(params)),
-            "gate" => Self::Gate(Gate::read(params, sample_rate)),
+            "gate" => Self::Gate(dynamics::gate(params)),
             "bitcrusher" => Self::Crusher {
                 crusher: Crusher::read(params),
                 wet: wet(1.0),
@@ -233,12 +226,11 @@ enum Memory {
     Flanger(Flanger),
     Chorus(Chorus),
     Echo(Echo),
-    Filter(Charge),
-    Equaliser([Charge; 3]),
-    /// Decibels a compressor is taking away.
-    Taken(f32),
+    Filter(Box<Filter>),
+    Equaliser(Box<Equalizer>),
+    Compressor(Box<Compressor>),
     Limiter(Limiter),
-    Gate(Opening),
+    Gate(Gate),
     Phaser(Box<Phaser>),
     Rotary(Rotary),
     Room(Box<Reverb>),
@@ -272,11 +264,17 @@ impl Effect {
                 Memory::Flanger(Flanger::new(flanger, sample_rate).at_full_level())
             }
             Settings::Chorus { chorus, .. } => Memory::Chorus(Chorus::new(chorus, sample_rate)),
-            Settings::Filter { .. } => Memory::Filter(Charge::default()),
-            Settings::Equaliser(_) => Memory::Equaliser(Default::default()),
-            Settings::Compressor(_) => Memory::Taken(0.0),
+            Settings::Filter { filter, .. } => {
+                Memory::Filter(Box::new(Filter::new(filter, sample_rate)))
+            }
+            Settings::Equaliser(settings) => {
+                Memory::Equaliser(Box::new(Equalizer::new(settings, sample_rate)))
+            }
+            Settings::Compressor(settings) => {
+                Memory::Compressor(Box::new(Compressor::new(settings, sample_rate)))
+            }
             Settings::Limiter(settings) => Memory::Limiter(Limiter::new(settings, sample_rate)),
-            Settings::Gate(_) => Memory::Gate(Opening::default()),
+            Settings::Gate(settings) => Memory::Gate(Gate::new(settings, sample_rate)),
             Settings::Phaser(settings) => {
                 Memory::Phaser(Box::new(Phaser::new(settings, sample_rate).at_full_level()))
             }
@@ -301,9 +299,13 @@ impl Effect {
         matches!(
             self.memory,
             Memory::Chorus(_)
+                | Memory::Compressor(_)
                 | Memory::Distortion(_)
                 | Memory::Echo(_)
+                | Memory::Equaliser(_)
+                | Memory::Filter(_)
                 | Memory::Flanger(_)
+                | Memory::Gate(_)
                 | Memory::Limiter(_)
                 | Memory::Phaser(_)
                 | Memory::Rotary(_)
@@ -322,6 +324,14 @@ impl Effect {
             (Memory::Flanger(memory), Settings::Flanger { flanger, .. }) => {
                 memory.jump_to(*flanger);
             }
+            (Memory::Filter(memory), Settings::Filter { filter, .. }) => memory.jump_to(*filter),
+            (Memory::Equaliser(memory), Settings::Equaliser(settings)) => {
+                memory.jump_to(*settings);
+            }
+            (Memory::Compressor(memory), Settings::Compressor(settings)) => {
+                memory.jump_to(*settings);
+            }
+            (Memory::Gate(memory), Settings::Gate(settings)) => memory.jump_to(*settings),
             (Memory::Limiter(memory), Settings::Limiter(settings)) => memory.jump_to(*settings),
             (Memory::Phaser(memory), Settings::Phaser(settings)) => memory.jump_to(*settings),
             (Memory::Rotary(memory), Settings::Rotary { rotary, .. }) => memory.jump_to(*rotary),
@@ -337,46 +347,28 @@ impl Effect {
     }
 }
 
-/// Put the new state in its place, and pass the sound on.
-fn keep<State>(place: &mut State, (output, next): (Frame, State)) -> Frame {
-    *place = next;
-    output
-}
-
 /// The next frame of an effect with these settings.
-fn play(
-    settings: &Settings,
-    memory: &mut Memory,
-    input: Frame,
-    Moment {
-        time,
-        filter,
-        resonance,
-    }: Moment,
-) -> Frame {
+fn play(settings: &Settings, memory: &mut Memory, input: Frame, moment: Moment) -> Frame {
+    let time = moment.time;
     match (settings, memory) {
         (Settings::Distortion(settings), Memory::Distortion(memory)) => {
             memory.step(input, *settings)
         }
-        (Settings::Filter { band, still, moves }, Memory::Filter(charge)) => {
-            let now = if *moves {
-                band.moved(filter, resonance).at(time.sample_rate)
+        (Settings::Filter { filter, moves }, Memory::Filter(memory)) => {
+            if *moves {
+                memory.step_moved(input, *filter, |now| {
+                    filter::moved(now, moment.filter, moment.resonance)
+                })
             } else {
-                *still
-            };
-            keep(charge, now.step(*charge, input))
+                memory.step(input, *filter)
+            }
         }
-        (Settings::Equaliser(bands), Memory::Equaliser(charges)) => bands
-            .iter()
-            .zip(charges)
-            .fold(input, |frame, (band, charge)| {
-                keep(charge, band.step(*charge, frame))
-            }),
-        (Settings::Compressor(compressor), Memory::Taken(taken)) => {
-            keep(taken, compressor.step(*taken, input))
+        (Settings::Equaliser(settings), Memory::Equaliser(memory)) => memory.step(input, *settings),
+        (Settings::Compressor(settings), Memory::Compressor(memory)) => {
+            memory.step(input, *settings)
         }
         (Settings::Limiter(settings), Memory::Limiter(memory)) => memory.step(input, *settings),
-        (Settings::Gate(gate), Memory::Gate(opening)) => keep(opening, gate.step(*opening, input)),
+        (Settings::Gate(settings), Memory::Gate(memory)) => memory.step(input, *settings),
         (Settings::Phaser(settings), Memory::Phaser(memory)) => {
             memory.step_at(input, *settings, time.seconds())
         }
