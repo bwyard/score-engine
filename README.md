@@ -30,11 +30,13 @@ Other languages can read [`schema/settings.json`](schema/settings.json), everyth
 
 ## Versions
 
-A version comes when there is enough for one, not with every change. Until then changes wait on `main`, and a program that needs one early can use its commit: `rev = "..."` in place of `tag`.
+A version comes when there is enough for one, not with every change. Until then changes wait on `dev`, and a program that needs one early can use its commit: `rev = "..."` in place of `tag`.
 
 While it is 0.x, a new middle number can change how things are called or how an instrument sounds, and the [changelog](CHANGELOG.md) says what. A new last number never makes a song sound different.
 
 ## Working on it
+
+Pull requests go to `dev`, one small one for each feature. When there is enough for a version, `dev` is merged into `main` and gets its tag there.
 
 Needs Rust. On Linux, also `libasound2-dev`.
 
