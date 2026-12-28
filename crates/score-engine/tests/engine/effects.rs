@@ -207,10 +207,21 @@ fn turning_an_effect_bends_a_tone_hardly_more_than_the_tone_itself() {
     let phaser = |params: Value| json!({ "effect": "phaser", "params": params });
     let rotary = |params: Value| json!({ "effect": "rotary", "params": params });
     let ceiling = |level: i8| json!({ "effect": "limiter", "params": { "ceiling": level } });
+    let filter = |params: Value| json!({ "effect": "filter", "params": params });
+    let eq = |low: i8| json!({ "effect": "eq", "params": { "low": low } });
+    let compressor = |makeup: u8| json!({ "effect": "compressor", "params": { "makeup": makeup } });
+    let gate = |threshold: i8| json!({ "effect": "gate", "params": { "threshold": threshold, "attack": 0.02 } });
     // These bend the tone more, or make it louder, once they are turned. They are compared with that too.
     let bending = [
         (warm(0.1), warm(0.9)),
         (ceiling(-40), ceiling(-30)),
+        (eq(-40), eq(0)),
+        (compressor(0), compressor(12)),
+        (gate(-3), gate(-60)),
+        (
+            filter(json!({ "frequency": 60 })),
+            filter(json!({ "frequency": 4000 })),
+        ),
         (
             phaser(json!({})),
             phaser(json!({ "rate": 2, "depth": 0.9, "stages": 9, "feedback": 0.8 })),
@@ -231,6 +242,17 @@ fn turning_an_effect_bends_a_tone_hardly_more_than_the_tone_itself() {
     let plain = [
         (warm(0.9), warm(0.1)),
         (ceiling(-30), ceiling(-40)),
+        (eq(0), eq(-40)),
+        (compressor(12), compressor(0)),
+        (gate(-60), gate(-3)),
+        (
+            filter(json!({ "frequency": 4000 })),
+            filter(json!({ "frequency": 60 })),
+        ),
+        (
+            filter(json!({ "type": "lowpass" })),
+            filter(json!({ "type": "highpass" })),
+        ),
         (phaser(json!({ "mix": 0 })), phaser(json!({ "mix": 0.5 }))),
         (flanger(json!({ "mix": 0 })), flanger(json!({ "mix": 0.5 }))),
         (chorus(json!({ "mix": 0 })), chorus(json!({ "mix": 0.5 }))),

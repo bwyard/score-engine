@@ -1,6 +1,7 @@
 //! A limiter without delay.
 
 use crate::glide::Pace;
+use crate::loudness::{loudest, ratio};
 use crate::{Frame, NOTHING, clean, mix, narrow, playable, within};
 
 /// Decibels.
@@ -46,7 +47,7 @@ impl Shape {
         let release = within(settings.release, 0.0, LONGEST_RELEASE);
         Self {
             amount: within(settings.amount, 0.0, 1.0),
-            ceiling: 10.0_f32.powf(within(settings.ceiling, LOWEST_CEILING, 0.0) / 20.0),
+            ceiling: ratio(within(settings.ceiling, LOWEST_CEILING, 0.0)),
             hold: if release > 0.0 {
                 (-1.0 / (f64::from(release) * f64::from(sample_rate))).exp()
             } else {
@@ -131,8 +132,7 @@ impl Limiter {
         self.amount = self.pace.toward(self.amount, self.wanted.amount);
         self.ceiling = self.pace.toward(self.ceiling, self.wanted.ceiling);
         let input = clean(input);
-        let [left, right] = input;
-        let level = left.abs().max(right.abs());
+        let level = loudest(input);
         let over = if level > self.ceiling {
             1.0 - f64::from(self.ceiling) / f64::from(level)
         } else {
