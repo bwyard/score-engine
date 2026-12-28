@@ -12,5 +12,5 @@ gh api --method PUT repos/bwyard/score-engine/rulesets/<id> --input .github/sett
 | File | What it says |
 |---|---|
 | `repository.json` | Only merge commits, and no wiki |
-| `main.json` | `main` changes through pull requests whose checks have passed |
+| `main.json` | `main` and `dev` change through pull requests whose checks have passed |
 | `versions.json` | A version tag never moves or goes away, because other programs build from it |

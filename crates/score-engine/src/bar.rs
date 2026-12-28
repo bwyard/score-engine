@@ -4,6 +4,7 @@ use crate::effects::{Settings, Wanted};
 use crate::motion::{Movement, ratio};
 use crate::params::{Asked, Params};
 use prime_tempo::samples_per_beat;
+use score_effects::pan;
 use score_plan::{BarPlan, EffectPlan, MovementSetting, NotePlan, TrackPlan};
 use score_voices::Sound;
 use score_voices::engine::{Instrument, Missing, Note, Sounds};
@@ -647,15 +648,6 @@ fn read_track(track: &TrackPlan, usual: Manner, duck: Option<Duck>, sample_rate:
             .collect(),
         effects: Wanted::new(effects, sample_rate),
     }
-}
-
-/// Equal power, so a sound keeps its loudness as it moves. The centre leaves the level unchanged.
-pub(crate) fn pan(position: f32) -> [f32; 2] {
-    if position == 0.0 {
-        return [1.0, 1.0];
-    }
-    let angle = (position.clamp(-1.0, 1.0) + 1.0) * std::f32::consts::FRAC_PI_4;
-    [angle.cos(), angle.sin()].map(|side| side * std::f32::consts::SQRT_2)
 }
 
 fn skipped(track: &TrackPlan, sounds: &Sounds) -> Vec<Skipped> {

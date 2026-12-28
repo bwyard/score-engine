@@ -14,6 +14,20 @@ pub fn sound(samples: u32) -> impl Iterator<Item = (u32, Frame)> {
     })
 }
 
+/// How much louder a tone of full level comes out, in decibels, once it has settled.
+#[expect(clippy::cast_precision_loss, reason = "a second of samples")]
+pub fn tone_gain(hz: f32, mut step: impl FnMut(Frame) -> Frame) -> f32 {
+    let loudest = (0..48_000_u32)
+        .map(|n| {
+            let x = (TAU * (hz * n as f32 / RATE).fract()).sin();
+            let [left, right] = step([x, -x]);
+            assert!((left + right).abs() < 1e-3, "the sides differ");
+            if n < 24_000 { 0.0 } else { left.abs() }
+        })
+        .fold(0.0, f32::max);
+    20.0 * loudest.log10()
+}
+
 /// How much sharper the wave of a steady tone bends in the second after a setting is turned than before it and later
 /// on. A click is a sharp bend. Unlike [`sharpest_bend`], it allows for effects that bend the tone themselves.
 ///
