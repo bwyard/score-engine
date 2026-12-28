@@ -1,7 +1,7 @@
 //! What is true of every instrument, with every setting it has. A new one is in here by itself.
 
-use crate::common::{RATE, apart, decibels, hear, loudness, peak, press, set};
-use score_voices::{Accepts, Instrument, Listed, Setting, Unit};
+use crate::common::{RATE, apart, decibels, hann, hear, key, loudness, peak, press, set};
+use score_voices::{Accepts, Frame, Instrument, Listed, Setting, Unit};
 
 type Way = Vec<(String, Choice)>;
 
@@ -167,6 +167,45 @@ fn it_is_about_as_loud_on_both_sides() {
             decibels(loudness(&side))
         });
         assert!((left - right).abs() < 1.0, "{name}: {left} and {right} dB");
+    });
+}
+
+/// What is chance is left out: one note of it can be anywhere.
+#[test]
+fn no_key_leans_to_a_side_or_is_off_the_middle() {
+    for_every(|name| {
+        if BY_CHANCE.contains(&name) {
+            return;
+        }
+        let instrument = set(name, &[]);
+        for n in (3..88).step_by(12) {
+            let notes =
+                [0, 1, 2].map(|seed| hear(&mut press(&instrument, key(n), seed, RATE), 96_000));
+            let lean = |sound: &Vec<Frame>| {
+                let [left, right] = [0, 1].map(|side| {
+                    let side: Vec<f32> = sound.iter().map(|frame| frame[side]).collect();
+                    loudness(&side)
+                });
+                decibels(left / right)
+            };
+            let lean = notes.iter().map(lean).sum::<f32>() / 3.0;
+            assert!(
+                lean.abs() < 0.8,
+                "{name}, key {n}: {lean} dB more on the left"
+            );
+            // After a second, when it has found its middle. The ends count less, because a wave is cut off there.
+            for sound in notes.iter().filter_map(|sound| sound.get(48_000..)) {
+                let count = sound.len() as f64;
+                let sum: f64 = (0..)
+                    .zip(sound)
+                    .map(|(n, [left, right])| {
+                        f64::from(f32::midpoint(*left, *right)) * hann(f64::from(n) / count)
+                    })
+                    .sum();
+                let middle = sum / count;
+                assert!(middle.abs() < 0.005, "{name}, key {n}: {middle}");
+            }
+        }
     });
 }
 

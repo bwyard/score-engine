@@ -87,6 +87,16 @@ fn stretched(n: f32, stiff: f32) -> f32 {
     n * (1.0 + stiff * n * n).sqrt()
 }
 
+/// How loud overtone `n` is on the left and on the right. The lowest, which rings longest, is in the middle. The others go
+/// two and two to a side, so that a loud one has a softer one next to it and both sides are as loud.
+fn sides(n: u8) -> Frame {
+    match n {
+        1 => [1.0; 2],
+        n if matches!(n % 4, 1 | 2) => [1.0 - SPREAD, 1.0 + SPREAD],
+        _ => [1.0 + SPREAD, 1.0 - SPREAD],
+    }
+}
+
 /// How loud overtone `n` is when the hammer leaves it.
 fn struck(n: f32, hz: f32, hammer: f32) -> f32 {
     let place = lfo_sine((n * STRUCK / 2.0).fract()).abs();
@@ -128,7 +138,7 @@ impl Piano {
         let highest = HIGHEST * sample_rate;
         let mut loudest = 0.0_f32;
         for (level, n) in self.levels.iter_mut().zip(1_u8..) {
-            let odd = !n.is_multiple_of(2);
+            let sides = sides(n);
             let n = f32::from(n);
             let ratio = stretched(n, self.stiff);
             let damped = pace * (1.0 + n * self.hz / DAMPED);
@@ -147,8 +157,6 @@ impl Piano {
             let change = (next - before) / approximate(EVERY);
             let turn = narrow((self.turns * f64::from(ratio)).fract());
             let mut wave = Turning::from(turn, hz * ratio / sample_rate);
-            let aside = if odd { -SPREAD } else { SPREAD };
-            let sides = [1.0 - aside, 1.0 + aside];
             let mut now = before;
             for frame in &mut self.ready {
                 let tone = wave.now() * now;
@@ -236,18 +244,23 @@ mod tests {
     }
 
     #[test]
-    fn the_first_overtone_is_more_to_the_left() {
+    fn the_lowest_overtone_is_in_the_middle_and_the_others_go_two_and_two_to_a_side() {
         let settings = PianoSettings::read(Params::new(&Map::new()));
         let mut piano = Piano::start(settings, NOTE);
         // The second one is too high to be heard here.
         piano.ring(48_000.0, 12_000.0, 1.0);
         assert!(piano.levels[0] > 0.1 && piano.levels[1] <= 0.0);
-        let [left, right] = [0, 1].map(|side| {
-            let sound = piano.ready.iter().filter_map(|frame| frame.get(side));
-            sound.map(|sample| sample.abs()).sum::<f32>()
-        });
-        let wanted = (1.0 + SPREAD) / (1.0 - SPREAD);
-        assert!((left / right - wanted).abs() < 1e-3, "{left} and {right}");
+        assert!(
+            piano
+                .ready
+                .iter()
+                .all(|[left, right]| (left - right).abs() < 1e-6)
+        );
+        let (left, right) = ([1.35, 0.65], [0.65, 1.35]);
+        assert_eq!(
+            [2, 3, 4, 5, 6, 7].map(sides),
+            [right, left, left, right, right, left]
+        );
     }
 
     #[test]

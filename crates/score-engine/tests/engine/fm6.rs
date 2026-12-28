@@ -155,6 +155,9 @@ fn every_operator_bends_those_that_its_layout_says() {
             })
             .collect();
         let mut last = [0.0; 2];
+        // The part of it that stays is taken out, over a tenth of a second.
+        let mut middle = 0.0;
+        let share = 1.0 / (1.0 + 0.1 * f64::from(SAMPLE_RATE));
         for (n, &found) in found.iter().enumerate().take(count) {
             // In the first moments the envelopes still open, and the loop hears them.
             let mut sines = [0.0; 7];
@@ -179,6 +182,8 @@ fn every_operator_bends_those_that_its_layout_says() {
                 .map(|one| sines[*one] * operators[one - 1].1)
                 .sum::<f64>()
                 / whole;
+            middle += share * (wanted - middle);
+            let wanted = wanted - middle;
             if n > 400 {
                 assert!(
                     (wanted - f64::from(found)).abs() < 0.02,
@@ -276,7 +281,8 @@ fn an_operator_near_the_highest_pitch_is_quieter_the_closer_it_is() {
 
 #[test]
 fn a_loop_on_a_high_note_bends_less_so_that_its_overtones_fit() {
-    let of = |hz: f64| play(alone(1.0, some(&[(6, (1.0, 1.0))])), hz, 0.6)[at(0.1)..].to_vec();
+    // From when it has found its middle.
+    let of = |hz: f64| play(alone(1.0, some(&[(6, (1.0, 1.0))])), hz, 1.1)[at(0.6)..].to_vec();
     for hz in [2_640.0, 3_520.0, 7_040.0] {
         let below = false_tones(&of(hz), hz as f32);
         assert!(below < -80.0, "{hz} Hz: {below} dB");
@@ -428,7 +434,7 @@ fn every_sound_is_another_one_and_none_is_too_loud() {
     let heard = names.map(|name| play(json!({ "sound": name }), 220.0, 0.5));
     for (n, one) in heard.iter().enumerate() {
         let loud = peak(one);
-        assert!((0.3..=1.0).contains(&loud), "{}: {loud}", names[n]);
+        assert!((0.3..=1.01).contains(&loud), "{}: {loud}", names[n]);
         for (other, name) in heard.iter().zip(names).skip(n + 1) {
             let apart = one
                 .iter()

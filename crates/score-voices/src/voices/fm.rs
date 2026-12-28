@@ -7,10 +7,13 @@ use crate::convert::approximate;
 use crate::motion::Motion;
 use crate::params::Params;
 use prime_osc::{AdsrParams, AdsrState, adsr_curve_step, lfo_sine};
+use prime_signal::{low_pass_coefficient, low_pass_step};
 use std::f32::consts::TAU;
 
 /// Nothing above this share of the sample rate, where sounds would come back as false lower ones.
 pub const HIGHEST: f32 = 0.45;
+/// Seconds in which a sound finds its middle again. When that is faster, the first wave of a low bass gets too loud.
+const MIDDLE: f32 = 0.1;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Pair {
@@ -125,6 +128,7 @@ pub struct Fm {
     touched: f32,
     phase: f32,
     bending: [Bending; 2],
+    middle: Middle,
     level: AdsrState,
     gain: Line,
     pub age: u32,
@@ -146,6 +150,7 @@ impl Fm {
             touched: note.velocity.powf(settings.touch),
             phase: 0.0,
             bending: [rest; 2],
+            middle: Middle::default(),
             level: AdsrState::IDLE,
             gain: Line::at(0.0),
             age: 0,
@@ -170,6 +175,7 @@ impl Fm {
         let (gain, level) = adsr_curve_step(self.level, &self.settings.level, CURVED, held, dt);
         Self {
             bending,
+            middle: self.middle.at(sample_rate),
             level,
             gain: self.gain.towards(gain),
             ..self
@@ -208,15 +214,40 @@ impl Fm {
                 pair.level * lfo_sine(turned(phase + sine * bend))
             })
             .sum();
+        let (sound, middle) = now.middle.without(sound);
         let next = Self {
             phase,
             bending,
+            middle,
             gain: now.gain.next(),
             age: now.age.saturating_add(1),
             gate: now.gate.saturating_sub(1),
             ..now
         };
         (sound * now.gain.now(), Some(next))
+    }
+}
+
+/// Where the middle of a sound is. A sine that is bent by one at the same pitch is more on one side than on the other.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Middle {
+    now: f32,
+    /// How far it follows the sound in a sample.
+    share: f32,
+}
+
+impl Middle {
+    pub fn at(self, sample_rate: f32) -> Self {
+        Self {
+            share: low_pass_coefficient(MIDDLE, 1.0 / sample_rate),
+            ..self
+        }
+    }
+
+    /// The sound without its middle, and where that is next.
+    pub fn without(self, sound: f32) -> (f32, Self) {
+        let now = low_pass_step(self.now, sound, self.share);
+        (sound - now, Self { now, ..self })
     }
 }
 
