@@ -1,8 +1,8 @@
 # Changelog
 
-## Not yet released
+## 0.3.0 (2026-12-27)
 
-Two things sound different: the moment when one of these seven effects is turned while it plays, and a `lowshelf` or `highshelf` in a track that moves its resonance.
+Seven more effects for programs that do not use the rest of the engine. Two things in songs sound different: the moment when one of these seven is turned while it plays, and a `lowshelf` or `highshelf` in a track that moves its resonance.
 
 ### Changed
 

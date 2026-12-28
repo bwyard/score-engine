@@ -7,7 +7,7 @@ It is early: version 0.x, used from this repository, and not on crates.io.
 | Crate | What it does |
 |---|---|
 | `score-voices` | The instruments, one note at a time or many by their keys |
-| `score-effects` | Reverb, delay, chorus, flanger, phaser, a speaker that turns, distortion, limiter, grains and a body that rings |
+| `score-effects` | Reverb, delay, chorus, flanger, phaser, a speaker that turns, autopan, widener, distortion, bitcrusher, filter, equalizer, compressor, gate, limiter, grains and a body that rings |
 | `score-theory` | Note names, scales and chords |
 | `score-engine` | Plays bars: many tracks, buses, ducking and movement, on all cores |
 | `score-plan` | The format of a bar, from `schema/bar-plan.schema.json` |
@@ -20,8 +20,8 @@ The same input gives the same sound, bit for bit on the same computer. Another o
 
 ```toml
 [dependencies]
-score-effects = { git = "https://github.com/bwyard/score-engine", tag = "v0.2.0" }
-score-voices = { git = "https://github.com/bwyard/score-engine", tag = "v0.2.0" }
+score-effects = { git = "https://github.com/bwyard/score-engine", tag = "v0.3.0" }
+score-voices = { git = "https://github.com/bwyard/score-engine", tag = "v0.3.0" }
 ```
 
 `cargo doc --open` explains every crate with examples. [Engine](docs/engine.md) explains how the sound is made.
