@@ -39,7 +39,7 @@ The tests of the engine are one program, `crates/score-engine/tests/engine`, wit
 
 - **Whether it sounds good.** The tests check numbers. Someone has to listen.
 - **Real audio devices.** `conduct.rs` plays through a made-up one. Before a release, play a song on Windows, macOS and Linux.
-- **How fast it is on a real computer.** CI only compares: with `main` on the same machine, and all cores with one. Run the `load` example for real numbers: 32 tracks have to stay under 25% of real time.
+- **How fast it is on a real computer.** CI only compares: with the branch it is for on the same machine, and all cores with one. Run the `load` example for real numbers: 32 tracks have to stay under 25% of real time.
 
 ## Running
 
@@ -47,7 +47,7 @@ The tests of the engine are one program, `crates/score-engine/tests/engine`, wit
 |---|---|
 | `cargo xtask check` | Before a push. Format, lints, tests, dependencies. Two working copies need a `CARGO_TARGET_DIR` each: in one that they share, Cargo runs the tests of the other. `cargo xtask` stops there and says so |
 | `cargo xtask test-repeat 5` | After adding a test that uses threads or time |
-| `cargo xtask mutants` | After changing the engine. With `XTASK_BASE_REF=origin/main`, only what changed |
+| `cargo xtask mutants` | After changing the engine. With `XTASK_BASE_REF=origin/dev`, only what changed |
 | `cargo xtask coverage` | To find code no test reaches |
 | `cargo xtask fuzz plan 300` | After changing how plans are read. Linux and macOS only |
 

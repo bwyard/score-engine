@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, dev]
   schedule:
     - cron: "41 3 * * 1"
   workflow_dispatch:
@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -65,7 +65,7 @@ jobs:
           path: fuzz/artifacts
           if-no-files-found: ignore
 
-  # Fails when the engine got a quarter slower than on main.
+  # Fails when the engine got a quarter slower than on the branch it is for.
   speed:
     name: Speed
     if: github.event_name == 'pull_request'
@@ -77,7 +77,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/rust
-      - run: node tools/speed.mjs origin/main
+      - run: node tools/speed.mjs "origin/$BASE"
+        env:
+          BASE: ${{ github.base_ref }}
 
   # Breaks the code in small ways and lists the breaks no test noticed. Reports, never fails.
   # Each machine takes its share. On one it took five hours.
@@ -94,7 +96,7 @@ jobs:
       # Every mutation is a build of its own, and nobody debugs those.
       CARGO_PROFILE_DEV_DEBUG: 0
       XTASK_SHARD: ${{ strategy.job-index }}/${{ strategy.job-total }}
-      XTASK_BASE_REF: ${{ github.event_name != 'schedule' && 'origin/main' || '' }}
+      XTASK_BASE_REF: ${{ github.event_name != 'schedule' && format('origin/{0}', github.base_ref) || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
