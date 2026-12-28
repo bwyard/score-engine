@@ -2,7 +2,7 @@
 
 ## Not yet released
 
-No song sounds different, except in the moment when one of these four effects is turned while it plays.
+Two things sound different: the moment when one of these four effects is turned while it plays, and a `lowshelf` or `highshelf` in a track that moves its resonance.
 
 ### Changed
 

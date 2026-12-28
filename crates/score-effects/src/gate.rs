@@ -235,9 +235,43 @@ mod tests {
     }
 
     #[test]
+    fn a_turned_setting_arrives() {
+        let from = QUICK;
+        for to in [
+            GateSettings {
+                threshold: -6.0,
+                ..from
+            },
+            GateSettings {
+                threshold: -6.0,
+                ratio: 2.0,
+                ..from
+            },
+            GateSettings {
+                attack: 0.1,
+                ..from
+            },
+        ] {
+            let mut turned = Gate::new(from, RATE);
+            for (_, input) in sound(48_000) {
+                turned.step(input, to);
+            }
+            turned.silence();
+            let mut fresh = Gate::new(to, RATE);
+            for (_, input) in sound(1_000) {
+                assert_eq!(turned.step(input, to), fresh.step(input, to), "{to:?}");
+            }
+        }
+    }
+
+    #[test]
     fn a_jump_is_there_at_once_and_silence_closes_it() {
-        let mut turned = Gate::new(GateSettings::default(), RATE);
-        turned.step([1.0; 2], GateSettings::default());
+        let closed = GateSettings {
+            threshold: 0.0,
+            ..QUICK
+        };
+        let mut turned = Gate::new(closed, RATE);
+        turned.step([1.0; 2], closed);
         turned.jump_to(QUICK);
         turned.silence();
         let mut fresh = Gate::new(QUICK, RATE);

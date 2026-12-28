@@ -1,6 +1,6 @@
 //! What the effects that follow how loud the sound is have in common.
 
-use crate::{Frame, narrow, within};
+use crate::{Frame, within};
 
 /// Quieter than anyone can hear, in decibels.
 pub const FLOOR: f32 = -120.0;
@@ -56,6 +56,6 @@ pub fn pace(seconds: f32, sample_rate: f32) -> f32 {
     if seconds <= 0.0 {
         1.0
     } else {
-        narrow(-(-1.0 / (f64::from(seconds) * f64::from(sample_rate))).exp_m1())
+        1.0 - (-1.0 / (seconds * sample_rate)).exp()
     }
 }

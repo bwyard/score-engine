@@ -679,6 +679,58 @@ mod tests {
     }
 
     #[test]
+    fn what_filters_and_follows_takes_a_setting_turned_in_silence_at_once() {
+        let filter = |pitch| Settings::Filter {
+            filter: FilterSettings {
+                pitch,
+                ..FilterSettings::default()
+            },
+            moves: false,
+        };
+        let eq = |low| {
+            Settings::Equaliser(EqualizerSettings {
+                low,
+                ..EqualizerSettings::default()
+            })
+        };
+        let compressor = |makeup| {
+            Settings::Compressor(CompressorSettings {
+                attack: 0.0,
+                release: 0.0,
+                makeup,
+                ..CompressorSettings::default()
+            })
+        };
+        let gate = |threshold| {
+            Settings::Gate(GateSettings {
+                threshold,
+                attack: 0.0,
+                release: 0.0,
+                ..GateSettings::default()
+            })
+        };
+        for (before, after) in [
+            (filter(40.0), filter(300.0)),
+            (eq(-30.0), eq(6.0)),
+            (compressor(0.0), compressor(12.0)),
+            (gate(0.0), gate(-40.0)),
+        ] {
+            let (_, struck) = listen(chain(&[before]), &[0.5, 0.2]);
+            let (_, quiet) = listen(struck, &[0.0; 500]);
+            assert!(!quiet.is_ringing(), "{before:?}");
+            let next = [0.5, 0.3, -0.4, 0.1];
+            let (heard, _) = listen(edit(quiet, &[after]), &next);
+            let (expected, _) = listen(chain(&[after]), &next);
+            for (heard, expected) in heard.iter().zip(expected) {
+                assert!(
+                    (heard - expected).abs() < 1e-3,
+                    "{heard} is not {expected}: {after:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn two_of_the_same_effect_each_keep_their_own_past() {
         let (_, played) = listen(
             chain(&[delay(5), delay(7)]),

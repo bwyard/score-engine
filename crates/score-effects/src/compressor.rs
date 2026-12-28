@@ -334,6 +334,41 @@ mod tests {
     }
 
     #[test]
+    fn a_turned_setting_arrives() {
+        let from = HARD;
+        for to in [
+            CompressorSettings {
+                threshold: -40.0,
+                ..from
+            },
+            CompressorSettings { ratio: 2.0, ..from },
+            CompressorSettings { knee: 40.0, ..from },
+            CompressorSettings {
+                makeup: 12.0,
+                ..from
+            },
+            CompressorSettings {
+                attack: 0.0,
+                ..from
+            },
+            CompressorSettings {
+                release: 1.0,
+                ..from
+            },
+        ] {
+            let mut turned = Compressor::new(from, RATE);
+            for (_, input) in sound(48_000) {
+                turned.step(input, to);
+            }
+            turned.silence();
+            let mut fresh = Compressor::new(to, RATE);
+            for (_, input) in sound(1_000) {
+                assert_eq!(turned.step(input, to), fresh.step(input, to), "{to:?}");
+            }
+        }
+    }
+
+    #[test]
     fn a_jump_is_there_at_once_and_silence_forgets_the_sound() {
         let mut turned = Compressor::new(CompressorSettings::default(), RATE);
         turned.step([1.0; 2], CompressorSettings::default());

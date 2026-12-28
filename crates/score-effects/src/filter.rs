@@ -478,6 +478,47 @@ mod tests {
     }
 
     #[test]
+    fn a_turned_setting_arrives() {
+        let from = FilterSettings {
+            kind: FilterKind::Peak,
+            gain: 6.0,
+            ..FilterSettings::default()
+        };
+        for to in [
+            FilterSettings {
+                kind: FilterKind::HighPass,
+                ..from
+            },
+            FilterSettings {
+                pitch: 3_000.0,
+                ..from
+            },
+            FilterSettings {
+                resonance: 4.0,
+                ..from
+            },
+            FilterSettings {
+                gain: -12.0,
+                ..from
+            },
+            FilterSettings {
+                amount: 0.5,
+                ..from
+            },
+        ] {
+            let mut turned = Filter::new(from, RATE);
+            for (_, input) in sound(48_000) {
+                turned.step(input, to);
+            }
+            turned.silence();
+            let mut fresh = Filter::new(to, RATE);
+            for (_, input) in sound(1_000) {
+                assert_eq!(turned.step(input, to), fresh.step(input, to), "{to:?}");
+            }
+        }
+    }
+
+    #[test]
     fn a_jump_is_there_at_once_and_silence_forgets_the_sound() {
         let high = FilterSettings {
             pitch: 5_000.0,

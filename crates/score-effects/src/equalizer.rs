@@ -187,6 +187,26 @@ mod tests {
     }
 
     #[test]
+    fn a_turned_setting_arrives() {
+        let from = FLAT;
+        for to in [
+            EqualizerSettings { low: -40.0, ..from },
+            EqualizerSettings { mid: 6.0, ..from },
+            EqualizerSettings { high: 9.0, ..from },
+        ] {
+            let mut turned = Equalizer::new(from, RATE);
+            for (_, input) in sound(48_000) {
+                turned.step(input, to);
+            }
+            turned.silence();
+            let mut fresh = Equalizer::new(to, RATE);
+            for (_, input) in sound(1_000) {
+                assert_eq!(turned.step(input, to), fresh.step(input, to), "{to:?}");
+            }
+        }
+    }
+
+    #[test]
     fn a_jump_is_there_at_once_and_silence_forgets_the_sound() {
         let low = EqualizerSettings { low: 9.0, ..FLAT };
         let mut turned = Equalizer::new(FLAT, RATE);
