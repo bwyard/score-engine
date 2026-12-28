@@ -1,12 +1,19 @@
 # Changelog
 
-## Not yet released
+## 0.2.0 (2026-12-27)
+
+Twelve new instruments, an effect and a filter. Some songs from 0.1.0 sound different: those with one of the seven instruments of stacked saws below, with drums whose `decay` is below 5 milliseconds, with high notes of `synclead`, or started in the middle with an effect that moves.
+
+### Changed
 
 - Fixed: `hoover`, `stab`, `supersaw` and `wavetable` were 3 to 5 dB louder on the left. Both sides are as loud now.
 - Fixed: the first moment of a note of `hoover`, `pad`, `stab`, `supersaw`, `wavetable`, `wobble`, and of `subsynth` with a `unison` of 2 or 4, could lean to one side or have a hole in it, because of where its saws started. They start elsewhere now, so these sound a little different. `reese`, `synclead` and `subsynth` with one pair stay as they were.
 - Fixed: `autopan`, `chorus`, `flanger` and `phaser` began again wherever a song was started. Now they are where they would be if it had played from the beginning. From the first bar nothing changes.
 - Fixed: most drums were silent, or a click of one sample, with a `decay` of 0. Now the shortest is 5 milliseconds, a short tick.
-- `synclead` uses the hard sync of Prime. It sounds the same up to 2 kHz, and its highest notes are up to 0.7 dB quieter.
+- `synclead` uses the hard sync of [Prime](https://github.com/bwyard/prime) 1.3, which takes about 12% more time. It sounds the same up to 2 kHz, and its highest notes are up to 0.7 dB quieter.
+
+### New
+
 - `wind`: a rush or a whistle of air, in gusts.
 - `bass-303`: `filterType` `diode`, the filter of a TB-303.
 - `Instrument::wave`: one wave of an instrument with its settings, to draw.

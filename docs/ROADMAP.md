@@ -4,6 +4,9 @@ The engine is for programs that make music. A step is done when a test proves it
 
 | | What | Why |
 |---|---|---|
+| 0.2.0 | Twelve more instruments, the turning speaker, and saws that are as loud on both sides | A song needs its drums and basses, and it has to sit in the middle |
+| 0.3.0 | An equalizer, a filter and a compressor in `score-effects` | A mixer needs them without the rest of the engine |
+| 0.4.0 | Cables, as a crate of its own: any effect into any other, back into itself through a limiter, and movement on any setting | Today effects stand in a row, and of their settings only those of a filter move |
 | Next | Measure how many tracks a small ARM computer plays | The tests pass on an emulated one, which says nothing about speed |
 | Next | Use the ladder filter and delay of [Prime](https://github.com/bwyard/prime), as it does the oscillator sync | The maths belongs there |
 | Then | Effects that leave the dry sound as it is | So that several can work side by side |
