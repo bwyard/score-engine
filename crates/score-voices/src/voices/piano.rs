@@ -87,13 +87,13 @@ fn stretched(n: f32, stiff: f32) -> f32 {
     n * (1.0 + stiff * n * n).sqrt()
 }
 
-/// How much more of overtone `n` is on the right than on the left. The lowest, which rings longest, is in the middle. The
-/// others go two and two to a side, so that a loud one has a softer one next to it and both sides are as loud.
-fn aside(n: u8) -> f32 {
+/// How loud overtone `n` is on the left and on the right. The lowest, which rings longest, is in the middle. The others go
+/// two and two to a side, so that a loud one has a softer one next to it and both sides are as loud.
+fn sides(n: u8) -> Frame {
     match n {
-        1 => 0.0,
-        n if matches!(n % 4, 1 | 2) => SPREAD,
-        _ => -SPREAD,
+        1 => [1.0; 2],
+        n if matches!(n % 4, 1 | 2) => [1.0 - SPREAD, 1.0 + SPREAD],
+        _ => [1.0 + SPREAD, 1.0 - SPREAD],
     }
 }
 
@@ -138,7 +138,7 @@ impl Piano {
         let highest = HIGHEST * sample_rate;
         let mut loudest = 0.0_f32;
         for (level, n) in self.levels.iter_mut().zip(1_u8..) {
-            let aside = aside(n);
+            let sides = sides(n);
             let n = f32::from(n);
             let ratio = stretched(n, self.stiff);
             let damped = pace * (1.0 + n * self.hz / DAMPED);
@@ -157,7 +157,6 @@ impl Piano {
             let change = (next - before) / approximate(EVERY);
             let turn = narrow((self.turns * f64::from(ratio)).fract());
             let mut wave = Turning::from(turn, hz * ratio / sample_rate);
-            let sides = [1.0 - aside, 1.0 + aside];
             let mut now = before;
             for frame in &mut self.ready {
                 let tone = wave.now() * now;
@@ -257,8 +256,11 @@ mod tests {
                 .iter()
                 .all(|[left, right]| (left - right).abs() < 1e-6)
         );
-        let sides = [2, 3, 4, 5, 6, 7].map(|n| aside(n) / SPREAD);
-        assert_eq!(sides, [1.0, -1.0, -1.0, 1.0, 1.0, -1.0]);
+        let (left, right) = ([1.35, 0.65], [0.65, 1.35]);
+        assert_eq!(
+            [2, 3, 4, 5, 6, 7].map(sides),
+            [right, left, left, right, right, left]
+        );
     }
 
     #[test]
